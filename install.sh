@@ -1,8 +1,9 @@
 #!/usr/bin/env sh
-# Install manual-qa: two slash commands and the Playwright MCP entry.
+# Install manual-qa: two slash commands, the qa-runner agent /qa starts, and
+# the Playwright MCP entry.
 #
-#   sh install.sh <project-dir>    into <project-dir>/.claude/commands/
-#   sh install.sh --global         into ~/.claude/commands/
+#   sh install.sh <project-dir>    into <project-dir>/.claude/
+#   sh install.sh --global         into ~/.claude/
 #
 # Project installs also:
 # - add CONTEXT.md.example as context/CONTEXT.md.example (never over an
@@ -33,10 +34,14 @@ BASE=$(dirname "$DEST")
 OLD=""
 [ -f "$BASE/agents/qa-manual-tester.md" ] || [ -d "$BASE/qa-phases" ] && OLD=1
 
-mkdir -p "$DEST"
+mkdir -p "$DEST" "$BASE/agents"
 for f in "$HERE"/commands/*.md; do
   cp "$f" "$DEST/"
   echo "installed $DEST/$(basename "$f")"
+done
+for f in "$HERE"/agents/*.md; do
+  cp "$f" "$BASE/agents/"
+  echo "installed $BASE/agents/$(basename "$f")"
 done
 
 if [ -n "$OLD" ]; then

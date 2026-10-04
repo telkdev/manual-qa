@@ -20,8 +20,9 @@ Ground every value in a file and note the file; anything you cannot ground is `T
 5. Checks: the fast verify command from `package.json` or the CI config (lint, typecheck, unit tests) - not e2e suites.
 6. Data reset: a seed or reset script if one exists.
 7. Out of scope: any production URL you saw in config.
+8. Remote writes: `none`. If the Base URL is not localhost, say in the reply that `/qa` will not delete, pay, email or publish there until this line lists what it may do.
 
-Write it in the shape of `context/CONTEXT.md.example` if that file exists, otherwise these sections in this order: `## App` (Base URL, Start command, Checks), `## Specs`, `## Auth` (Method, Login route), `## Test accounts` (Credentials: env, account lines), `## Data reset`, `## Out of scope`, `## Known quirks`.
+Write it in the shape of `context/CONTEXT.md.example` if that file exists, otherwise these sections in this order: `## App` (Base URL, Start command, Checks, Remote writes), `## Specs`, `## Auth` (Method, Login route), `## Test accounts` (Credentials: env, account lines), `## Data reset`, `## Out of scope`, `## Known quirks`.
 
 ## Then, in both cases
 - Add `qa-output/` to `.gitignore` if it is not there.

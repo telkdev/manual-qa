@@ -1,7 +1,8 @@
 # manual-qa - repo instructions
 
 Two Claude Code slash commands, `commands/qa.md` and
-`commands/qa-init.md`, plus `install.sh` and `CONTEXT.md.example`. Plain
+`commands/qa-init.md`, one subagent, `agents/qa-runner.md`, plus
+`install.sh` and `CONTEXT.md.example`. Plain
 markdown and POSIX sh. No build, no dependencies, no tests to compile.
 
 It replaces a five-agent pipeline of 13 commands and ~742KB of prompts and
@@ -12,10 +13,17 @@ the pipeline here.
 
 ## Rules
 
-- **Small is the feature.** `qa.md` stays under 8KB and
-  `qa-init.md` under 3KB. A new check, rule, mode or file is added only
+- **Small is the feature.** `agents/qa-runner.md` stays under 9KB,
+  `commands/qa.md` under 1KB and `qa-init.md` under 3KB. A new check, rule, mode or file is added only
   when a run (real, or in the lab below) shows a miss or a false alarm it
   would have prevented. Write that run in the CHANGELOG entry.
+- **One agent, for isolation only.** `/qa` starts `qa-runner` so that the
+  browser work never re-reads, or fills, the user's conversation; the
+  command itself does nothing else. Do not split the agent into planner,
+  tester and reporter - that is the pipeline this replaced.
+- **Safe by default.** On a non-local Base URL nothing destructive or
+  outward-facing happens unless `Remote writes:` lists it. This is the one
+  rule that is not waiting for a miss to justify it.
 - **It reports, never repairs.** The commands never edit app code, install,
   or commit. They write only under `qa-output/` (plus `context/CONTEXT.md`
   and `.gitignore` for init).
@@ -36,7 +44,8 @@ the pipeline here.
 1. `sh -n install.sh`, then install into a scratch project and read what it
    printed.
 2. Run the command you changed on a real app: `/qa task: ...` after a
-   real change, then read `qa-output/latest/`.
+   real change, then read `qa-output/latest/`. Check `/cost` too: the
+   main conversation should grow by a few hundred tokens, not by the run.
 3. Measure before you merge anything that changes behaviour. The lab is the
    private `telkdev/mq` repository: a fixture app with seeded defects, a
    blind held-out scenario, and `scripts/bench.sh`. From an mq checkout:

@@ -5,6 +5,11 @@
 - Base URL: TODO e.g. http://localhost:3000
 - Start command (if not already running): TODO e.g. npm run dev
 - Checks: <optional - one fast command run before the browser, e.g. npm run lint && npm test>
+- Remote writes: none
+  <!-- Matters only when Base URL is not localhost: on a shared host /qa never
+  deletes data it did not create, and never pays, emails, publishes or calls
+  an external API that writes, unless listed here, e.g. "send email to
+  *@example.test". Payments and real addresses need listing on ANY host. -->
 
 ## Specs
 # Documents that are the app's behavioural contract. Expected results are

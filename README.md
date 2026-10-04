@@ -2,8 +2,8 @@
 
 Manual QA for web apps, done by Claude Code in a real browser through the
 [Playwright MCP server](https://github.com/microsoft/playwright-mcp). It
-comes as two slash commands and about 10KB of prompt, with no agents,
-scripts or dependencies.
+comes as two slash commands and one subagent, about 12KB of prompt in
+all, with no scripts or dependencies.
 
 ```
 /qa task: <what you just changed>     after a coding task - the main use
@@ -25,6 +25,28 @@ output is two files:
 
 The reply is one line. The previous run is kept in `qa-output/previous/`.
 
+**`/qa` runs in its own context.** The command only starts the `qa-runner`
+subagent and prints its one line. The diff, the snapshots and the 60-90
+browser calls stay in the agent's context, so you can run `/qa` at the end
+of a long coding conversation:
+- it costs the same as in a fresh one, because nothing re-reads your
+  conversation on every browser call;
+- your conversation stays as it was;
+- your model is not switched mid-conversation; the agent runs on Sonnet.
+
+**Safe by default on a shared host.** On a Base URL that is not
+`localhost`/`127.0.0.1`/`*.local`/`*.test`, `/qa` never:
+- deletes data it did not create;
+- pays, emails, publishes, invites or calls an external API that writes.
+
+It tests up to the point of no return and marks the check `[~]` instead.
+`Remote writes:` in CONTEXT.md lists what it may do there. Payments and
+messages to real addresses must be listed even on localhost.
+
+**Large diffs.** Over about 600 changed lines it reads in full only the
+files the task names or implies, and lists the rest as `not read: N files`
+in the plan header.
+
 ## Install
 
 ```
@@ -33,7 +55,8 @@ sh manual-qa/install.sh /path/to/your/project
 ```
 
 The installer:
-- copies the two commands into `.claude/commands/`;
+- copies the two commands into `.claude/commands/` and the `qa-runner`
+  agent into `.claude/agents/`;
 - adds a 1KB `context/CONTEXT.md.example`;
 - adds `qa-output/` and `.playwright-mcp/` to `.gitignore`;
 - registers the Playwright MCP server in the project's `.mcp.json`,
@@ -48,10 +71,9 @@ then prints the one command that removes the rest of that pipeline; it
 deletes nothing itself. Check `~/.claude/` too: a global copy of the old
 pipeline would still offer its other commands everywhere.
 
-`sh install.sh --global` installs the commands into `~/.claude/commands/`
-instead, and prints the one `claude mcp add --scope user ...` line that
-registers the browser for every project. Copying `commands/*.md` by hand
-works too.
+`sh install.sh --global` installs into `~/.claude/` instead, and prints the one `claude mcp add --scope user ...` line that
+registers the browser for every project. Copying `commands/*.md` and
+`agents/*.md` by hand works too.
 
 ## Playwright MCP
 
@@ -115,6 +137,12 @@ defects, and every finding was adjudicated by hand.
 | 5 subtle defects inside a refactor diff | 49/55, $3.66, 11.5 min | 15/15, $0.68, 2.2 min |
 | feature audit, no diff | 31/40, $12.76, 48 min | 11/15, $0.57, 1.9 min |
 | false alarms over all clean runs | 1 in 9 | 0 in 8 |
+
+The version shipped here runs the same method in the `qa-runner` agent,
+plus the guards above. On the blind task it found 10/10 in 2 runs at
+$0.18-0.25. One clean run filed a false alarm on an ambiguous sentence
+of the task, and that is what the ambiguity rule exists for; the 2 clean
+runs after the rule had 0 false alarms at $0.14-0.19.
 
 The pipeline is broader in a feature audit: it also reported minor a11y,
 narrow-viewport and empty-state issues. `feature:` stays strictly inside
