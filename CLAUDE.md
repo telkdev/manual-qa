@@ -1,0 +1,49 @@
+# manual-qa - repo instructions
+
+Two Claude Code slash commands, `commands/qa.md` and
+`commands/qa-init.md`, plus `install.sh` and `CONTEXT.md.example`. Plain
+markdown and POSIX sh. No build, no dependencies, no tests to compile.
+
+It replaces a five-agent pipeline of 13 commands and ~742KB of prompts and
+scripts. That pipeline grew by adding a rule for every failure it saw, and
+it never once measured whether the rules helped. On its own fixture, this
+~10KB version found as much or more for 10-25% of the cost. Do not rebuild
+the pipeline here.
+
+## Rules
+
+- **Small is the feature.** `qa.md` stays under 8KB and
+  `qa-init.md` under 3KB. A new check, rule, mode or file is added only
+  when a run (real, or in the lab below) shows a miss or a false alarm it
+  would have prevented. Write that run in the CHANGELOG entry.
+- **It reports, never repairs.** The commands never edit app code, install,
+  or commit. They write only under `qa-output/` (plus `context/CONTEXT.md`
+  and `.gitignore` for init).
+- **No false alarms over recall.** Every `[!]` needs a sourced expectation,
+  a second reproduction and an environment check. Do not weaken that gate
+  to find more.
+- **Playwright MCP is the browser.** Tool names are the `browser_*` set of
+  `@playwright/mcp@0.0.79`. Changing the pin needs one lab run on the new
+  version.
+- **Credentials by name only.** Never write a credential value anywhere.
+- **Paths and style.** Every path in a reply or output starts with
+  `qa-output/`. Markdown only, no emojis. Never `$1`, `$2`... in a command
+  file - Claude Code substitutes them; use `$ARGUMENTS`.
+- **Every change gets a line under `## [Unreleased]` in CHANGELOG.md.**
+
+## How to test a change
+
+1. `sh -n install.sh`, then install into a scratch project and read what it
+   printed.
+2. Run the command you changed on a real app: `/qa task: ...` after a
+   real change, then read `qa-output/latest/`.
+3. Measure before you merge anything that changes behaviour. The lab is the
+   private `telkdev/mq` repository: a fixture app with seeded defects, a
+   blind held-out scenario, and `scripts/bench.sh`. From an mq checkout:
+   ```
+   BENCH_LITE_DIR=/path/to/manual-qa/commands sh scripts/bench.sh drive e3-lite-heldout-bulk 3
+   BENCH_LITE_DIR=/path/to/manual-qa/commands sh scripts/bench.sh drive e0-lite-heldout-bulk 2
+   sh scripts/bench.sh report
+   ```
+   Adjudicate every finding by hand: the regex signatures misattribute both
+   ways.

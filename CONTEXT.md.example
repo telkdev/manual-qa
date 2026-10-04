@@ -1,0 +1,32 @@
+# QA Context - read by /qa. Fill every TODO; /qa-init drafts it.
+# Never put a credential value in this file - env var NAMES only.
+
+## App
+- Base URL: TODO e.g. http://localhost:3000
+- Start command (if not already running): TODO e.g. npm run dev
+- Checks: <optional - one fast command run before the browser, e.g. npm run lint && npm test>
+
+## Specs
+# Documents that are the app's behavioural contract. Expected results are
+# taken from these, from the task text, or from the code before the change.
+- <e.g. docs/SPEC.md - or remove this line if there is none>
+
+## Auth
+- Method: form
+- Login route: TODO e.g. /login
+
+## Test accounts
+# Credentials: env (default) - /qa reads the variables with printenv.
+# Credentials: mcp-secrets - the Playwright server was started with
+#   --secrets <file> holding these names; the values never reach the model.
+- Credentials: env
+- Regular user: login from $QA_USER, password from $QA_PASS
+
+## Data reset
+- <optional - a command that restores test data, e.g. npm run seed>
+
+## Out of scope
+- <areas never to test, and any URL that must not be touched (production)>
+
+## Known quirks
+- <behaviour that looks like a bug and is not - it will not be reported>

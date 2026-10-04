@@ -1,0 +1,108 @@
+#!/usr/bin/env sh
+# Install manual-qa: two slash commands and the Playwright MCP entry.
+#
+#   sh install.sh <project-dir>    into <project-dir>/.claude/commands/
+#   sh install.sh --global         into ~/.claude/commands/
+#
+# Project installs also:
+# - add CONTEXT.md.example as context/CONTEXT.md.example (never over an
+#   existing file);
+# - add qa-output/ and .playwright-mcp/ to .gitignore;
+# - register the Playwright MCP server in .mcp.json. A missing file is
+#   created; an existing one gains the entry through jq, and other servers
+#   are kept. Without jq, the command to run is printed instead.
+set -eu
+
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+MCP_PKG="@playwright/mcp@0.0.79"
+MCP_ADD="claude mcp add playwright -- npx $MCP_PKG --headless --isolated"
+[ $# -eq 1 ] || { echo "usage: sh install.sh <project-dir> | --global" >&2; exit 2; }
+
+if [ "$1" = "--global" ]; then
+  DEST="$HOME/.claude/commands"
+  PROJECT=""
+else
+  [ -d "$1" ] || { echo "manual-qa: no such directory: $1" >&2; exit 2; }
+  PROJECT=$(CDPATH= cd -- "$1" && pwd)
+  DEST="$PROJECT/.claude/commands"
+fi
+
+# The older five-agent pipeline used the same /qa and /qa-init names. Its two
+# files are replaced below; the rest of it is listed for removal, not removed.
+BASE=$(dirname "$DEST")
+OLD=""
+[ -f "$BASE/agents/qa-manual-tester.md" ] || [ -d "$BASE/qa-phases" ] && OLD=1
+
+mkdir -p "$DEST"
+for f in "$HERE"/commands/*.md; do
+  cp "$f" "$DEST/"
+  echo "installed $DEST/$(basename "$f")"
+done
+
+if [ -n "$OLD" ]; then
+  echo
+  echo "The older five-agent qa pipeline is installed in $BASE. Its /qa and /qa-init"
+  echo "were just replaced; its other commands, agents and scripts are still there."
+  echo "To remove them:"
+  echo "  cd \"$BASE\" && rm -f agents/qa-bug-reporter.md agents/qa-case-writer.md agents/qa-lead.md \\"
+  echo "    agents/qa-manual-tester.md agents/qa-scout.md commands/qa-audit.md commands/qa-explore.md \\"
+  echo "    commands/qa-feedback.md commands/qa-map.md commands/qa-plan.md commands/qa-report.md \\"
+  echo "    commands/qa-run.md commands/qa-select.md commands/qa-status.md commands/qa-test.md \\"
+  echo "    commands/qa-verify.md scripts/qa-app-boot.mjs scripts/qa-calibrate.mjs \\"
+  echo "    scripts/qa-index-upsert.mjs scripts/qa-prune.mjs scripts/qa-regression-upsert.mjs \\"
+  echo "    scripts/qa-render-report.mjs scripts/qa-reply-check.mjs scripts/qa-run-state.mjs \\"
+  echo "    manual-qa.version && rm -rf qa-phases"
+fi
+
+if [ -z "$PROJECT" ]; then
+  echo
+  echo "Register the browser once for all projects (if 'claude mcp list' shows no playwright):"
+  echo "  claude mcp add --scope user playwright -- npx $MCP_PKG --headless --isolated"
+  echo "next: in a project, /qa-init"
+  exit 0
+fi
+
+mkdir -p "$PROJECT/context"
+if [ ! -e "$PROJECT/context/CONTEXT.md.example" ]; then
+  cp "$HERE/CONTEXT.md.example" "$PROJECT/context/CONTEXT.md.example"
+  echo "installed $PROJECT/context/CONTEXT.md.example"
+fi
+
+# qa-output/ is run output; .playwright-mcp/ is where the browser server
+# saves screenshots, and a `git add -A` would commit them.
+for _ig in qa-output/ .playwright-mcp/; do
+  if ! grep -qx "$_ig" "$PROJECT/.gitignore" 2>/dev/null; then
+    printf '%s\n' "$_ig" >> "$PROJECT/.gitignore"
+    echo "added $_ig to $PROJECT/.gitignore"
+  fi
+done
+
+MCP="$PROJECT/.mcp.json"
+if [ ! -e "$MCP" ]; then
+  cat > "$MCP" <<JSON
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["$MCP_PKG", "--headless", "--isolated"]
+    }
+  }
+}
+JSON
+  echo "created $MCP with the playwright server"
+elif grep -q '"playwright"' "$MCP"; then
+  echo "$MCP already has a playwright server - left as it is"
+elif command -v jq >/dev/null 2>&1; then
+  _tmp="$MCP.tmp.$$"
+  if jq --arg pkg "$MCP_PKG" '.mcpServers = ((.mcpServers // {}) + {playwright: {command: "npx", args: [$pkg, "--headless", "--isolated"]}})' "$MCP" > "$_tmp"; then
+    mv "$_tmp" "$MCP"
+    echo "added the playwright server to $MCP"
+  else
+    rm -f "$_tmp"
+    echo "could not edit $MCP - run: $MCP_ADD"
+  fi
+else
+  echo "no jq to edit $MCP - run: $MCP_ADD"
+fi
+echo
+echo "next: open Claude Code in $PROJECT (approve the playwright server when asked), then /qa-init"
