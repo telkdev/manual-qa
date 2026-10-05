@@ -5,6 +5,19 @@ reply lines.
 
 ## [Unreleased]
 
+### Added
+
+- Browser choice. On its first run `/qa-init` asks for `playwright`
+  (default) or `chrome` (Claude in Chrome) and writes `Browser:` under
+  `## App` in CONTEXT.md. `qa-runner` uses the chosen browser. With
+  `chrome` it works in one new tab of the user's real Chrome and uses the
+  session already signed in there. It never types a password, and stops
+  with a BLOCKED line on a login page. A native dialog makes that check
+  `[~]`.
+  Run: none yet. This was requested by the user, not prompted by a miss.
+  The `chrome` path is not measured in the lab. Text in both files was
+  tightened to stay under their size limits.
+
 ## [0.1.0] - 2026-10-04
 
 ### Added

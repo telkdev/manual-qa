@@ -3,6 +3,10 @@
 
 ## App
 - Base URL: TODO e.g. http://localhost:3000
+- Browser: playwright
+  <!-- playwright: an isolated headless browser that signs in with the test
+  accounts below. chrome: Claude in Chrome - your real Chrome and the session
+  already signed in there; /qa never types a password in it. -->
 - Start command (if not already running): TODO e.g. npm run dev
 - Checks: <optional - one fast command run before the browser, e.g. npm run lint && npm test>
 - Remote writes: none

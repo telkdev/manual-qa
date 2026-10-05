@@ -100,6 +100,22 @@ Without `--secrets`, `/qa` reads each account variable once with
 `printenv` and uses it only in the login form. It never writes a credential
 to a file or a reply.
 
+## Claude in Chrome instead
+
+The first `/qa-init` asks which browser to use and writes it as `Browser:`
+in CONTEXT.md:
+- `playwright` (default): the isolated headless browser above. It signs in
+  with the test accounts. This is the one the figures below were measured
+  with.
+- `chrome`: [Claude in Chrome](https://claude.com/chrome), your real Chrome
+  with the sessions already signed in there. `/qa` works in one new tab and
+  closes it at the end. It never types a password, so sign in to the app in
+  Chrome first. If it lands on a login page, it stops and asks you to.
+  Cookies and data persist between runs, and a native `alert`/`confirm`
+  dialog leaves that check undecided.
+
+To switch later, edit the `Browser:` line.
+
 ## context/CONTEXT.md
 
 `/qa-init` drafts it from your repo and marks what it cannot ground as

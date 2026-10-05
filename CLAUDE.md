@@ -30,9 +30,12 @@ the pipeline here.
 - **No false alarms over recall.** Every `[!]` needs a sourced expectation,
   a second reproduction and an environment check. Do not weaken that gate
   to find more.
-- **Playwright MCP is the browser.** Tool names are the `browser_*` set of
-  `@playwright/mcp@0.0.79`. Changing the pin needs one lab run on the new
-  version.
+- **Two browsers, chosen once.** `/qa-init` asks and writes `Browser:` in
+  CONTEXT.md. `playwright` (the default, and the measured one) uses the
+  `browser_*` tools of `@playwright/mcp@0.0.79`; changing the pin needs one
+  lab run on the new version. `chrome` uses Claude in Chrome
+  (`mcp__claude-in-chrome__*`): the user's real profile, so it never types a
+  password and works in one tab it creates. Do not add a third.
 - **Credentials by name only.** Never write a credential value anywhere.
 - **Paths and style.** Every path in a reply or output starts with
   `qa-output/`. Markdown only, no emojis. Never `$1`, `$2`... in a command
