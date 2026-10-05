@@ -36,6 +36,11 @@
 - Credentials: env
 - Regular user: login from $QA_USER, password from $QA_PASS
 
+## Data states
+# Optional, Playwright only. An account kept in a data state, read-only for
+# /qa: it signs in as it for one check of what a new user sees.
+- <e.g. empty: login from $QA_USER_EMPTY, password from $QA_PASS_EMPTY - no records>
+
 ## Data reset
 - <optional - a command that restores test data, e.g. npm run seed.
   /qa runs it only on a local Base URL, or when Remote writes lists it>

@@ -73,11 +73,47 @@ same miss or false alarm happened.
 - The wording trimmed in the browser-choice change is restored: the Input
   line, the priorities clause, the examples, "the pre-change code is the
   oracle", "or a short wait", and "the path relative as written". Size
-  limits are now 16KB for qa-runner, 4KB for qa-checker and qa-init, and
-  1KB for qa.md.
+  limits are now 19KB for qa-runner, 4.5KB for qa-checker, 4KB for
+  qa-init, and 1KB for qa.md.
 
 ### Added
 
+- Look first, ported from mq's survey phase. In `task:` and `feature:`
+  the runner runs the data reset if needed, signs in, and walks the
+  affected flows once before planning (at most 3 flows and 25 browser calls
+  besides the sign-in, counted in the 90; no writes). It records their
+  shape as `Facts:` in the plan header, never as an Expected; the checker
+  does not treat Facts as evidence. On a view change inside the page (in
+  `explore:` too) it reads focus once the view shows, and compares
+  `performance.timeOrigin` to tell it from a full page load. Under
+  Playwright it takes one screenshot per flow at 800px wide after a fresh
+  navigation. A break seen there becomes a planned check and is reproduced
+  like any other.
+  Run: mq e1-subtle 003-009 - the survey's focus read found "focus falls to
+  <body> after Next" in 7 of 7 runs, adjudicated true-unseeded. Of these
+  real unplanted bugs lite found only the footer Save (freeze doc, outcome
+  item 1), and the plain session's 4 runs (e3-ablation-subtle 001-003,
+  e3-ablation-clean 001) found none.
+- No-spec breaks: `Source: crash`, `focus lost`, `rendering` and
+  `message contradicts the state` need no spec. The checker accepts each
+  only with its own evidence, and opens a rendering finding's image itself.
+  All are S3 unless they block a flow, filed only on a view the change or
+  the area touches, at most one per kind per run. Focus lost is only a view change
+  inside the page with focus on BODY or HTML. Rendering needs two images
+  from fresh loads, and an ellipsis or the image's own edge is not a cut.
+  Run: rendering - "search placeholder clipped mid-word" at 768-900px in
+  a1-p65-track-a 001 and e1-subtle 001, 002 and 006, true-unseeded, from
+  the runs' own screenshots; lite and the plain session never found it. Leaked internals (`undefined`, `NaN`) were left out: no mq
+  run recorded one.
+- `## Data states` in CONTEXT.md: an account kept empty. With Playwright,
+  one read-only check beyond the 6/8 cap, with about 10 calls kept for it,
+  signs out, signs in as that account (same Credentials mode) and quotes
+  what a new user is told. Expected: the message makes no claim the screen
+  disproves. Any failure to read or sign in as that account makes that
+  check alone `[~]`.
+  Run: "empty account told to clear filters it never set" in e0-clean-run
+  002 and e1-subtle 001, 002, 003 and 009, true-unseeded; lite missed it in
+  all 6 audits. An unset variable for it skips that check only.
 - Breadth, from mq misses that lite and a plain session also had:
   - `feature:` takes the create/edit form of the area's records, at its
     input bounds, as a lead. Run: D12, missed by lite 3/3 and by the

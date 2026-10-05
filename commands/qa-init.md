@@ -21,13 +21,14 @@ Ground every value in a file and note the file; anything you cannot ground is `T
 1. Base URL and start command: `package.json` scripts (dev/start), the framework config for the port, `.env.example`, `README`.
 2. Login route: Grep routes/pages for `login|signin|sign-in|auth`. No auth anywhere: `Method: none`.
 3. Test accounts: variable names from `.env.example`, `README` or e2e test setup (`QA_`, `E2E_`, `TEST_` prefixes). None found: `$QA_USER` / `$QA_PASS` with a TODO to set them.
-4. Specs: existing docs that state behaviour (`docs/`, `SPEC`, ADRs, feature files). Only list what reads as a contract.
-5. Checks: the fast verify command from `package.json` or CI (lint, typecheck, unit tests), not e2e.
-6. Data reset: a seed or reset script if one exists; name it in the reply so the user confirms it is safe to run.
-7. Out of scope: any production URL you saw in config.
-8. Remote writes: `none`. Base URL not localhost: say in the reply that `/qa` will not delete, pay, email or publish there until this line allows it.
+4. Data states: an account kept empty, from the same places (`_EMPTY` names); none found: `- none`.
+5. Specs: existing docs that state behaviour (`docs/`, `SPEC`, ADRs, feature files). Only list what reads as a contract.
+6. Checks: the fast verify command from `package.json` or CI (lint, typecheck, unit tests), not e2e.
+7. Data reset: a seed or reset script if one exists; name it in the reply so the user confirms it is safe to run.
+8. Out of scope: any production URL you saw in config.
+9. Remote writes: `none`. Base URL not localhost: say in the reply that `/qa` will not delete, pay, email or publish there until this line allows it.
 
-Shape: `context/CONTEXT.md.example` if it exists, else these sections in order: `## App` (Base URL, Browser, Start command, Checks, Remote writes), `## Specs`, `## Auth` (Method, Login route), `## Test accounts` (Credentials: env, account lines), `## Data reset`, `## Out of scope`, `## Known quirks`.
+Shape: `context/CONTEXT.md.example` if it exists, else these sections in order: `## App` (Base URL, Browser, Start command, Checks, Remote writes), `## Specs`, `## Auth` (Method, Login route), `## Test accounts` (Credentials: env, account lines), `## Data states`, `## Data reset`, `## Out of scope`, `## Known quirks`.
 
 ## Then, in both cases
 - Add `qa-output/` and `.playwright-mcp/` to `.gitignore`, each if it is not there, on a new line.

@@ -3,7 +3,7 @@
 Manual QA for web apps, done by Claude Code in a real browser: the
 [Playwright MCP server](https://github.com/microsoft/playwright-mcp) by
 default, or [Claude in Chrome](https://claude.com/chrome). It comes as two
-slash commands and two subagents, about 25KB of prompt in all, with no
+slash commands and two subagents, about 28KB of prompt in all, with no
 scripts or dependencies.
 
 ```
@@ -16,11 +16,12 @@ scripts or dependencies.
 
 A run has two stages:
 
-1. **`qa-runner`** reads the change (`git diff`) or the spec and plans up
-   to 6-8 checks that are likely to break. Every check has a sourced
-   expectation. It drives the app in a real browser, and files a bug only
-   when it reproduced it twice, recording the value both times, and ruled
-   out the environment.
+1. **`qa-runner`** reads the change (`git diff`) or the spec. In `task:`
+   and `feature:` it then looks first: it walks the affected flows once in
+   the browser, without writing anything, to learn their shape. Then it plans up to 6-8 checks that are
+   likely to break. Every check has a sourced expectation. It drives the app
+   in a real browser, and files a bug only when it reproduced it twice,
+   recording the value both times, and ruled out the environment.
 2. **`qa-checker`** is a second reader with a fresh context and no
    browser. It opens every source a finding cites and moves the finding to
    `removed.md`, with the reason, if the source's words do not support it or
@@ -31,6 +32,27 @@ A run has two stages:
 A plain Claude session can test as hard as the runner. It cannot check its
 own reading with someone who did not make it. That is what the second stage
 is for.
+
+**Breaks that need no spec.** Most expectations must cite the task, a spec
+or the old code. Four kinds of break anyone can point at are filed without
+one, each as S3 unless it blocks a flow. In the lab, the older pipeline
+found the last three in bugs nobody planted (in 7, 4 and 5 runs); the first
+manual-qa version and a plain Claude session found none of them:
+- a crash: a blank page, an error screen or a dead control, with the error
+  or 5xx behind it;
+- focus lost: after a view change inside the page (no new page load),
+  focus is left on the page body, so a keyboard or screen-reader user is
+  dropped at the top;
+- rendering: text or a control cut off mid-word, overlapped or unreadable
+  in a screenshot at 800px wide, seen in two fresh loads (Playwright only;
+  an ellipsis is not a cut);
+- a message the screen itself proves false, such as an empty account told
+  to "clear the filters" it never set. Declare an empty account under
+  `## Data states` and one check signs in as it.
+
+These are filed only on views the change or the area touches, at most one
+of each kind per run. A long-standing one you accept goes under
+`## Known quirks`, and it is not reported again.
 
 The output is two files:
 
@@ -178,7 +200,8 @@ Set it up once:
 - an optional `Checks:` command (lint, types, unit tests), run once before
   the browser;
 - the spec documents;
-- the login route and test accounts, as env var NAMES;
+- the login route and test accounts, as env var NAMES, and optionally an
+  account kept empty (`## Data states`);
 - a data-reset command, out-of-scope areas and known quirks.
 
 `/qa` reads those sections and ignores everything else, so a richer

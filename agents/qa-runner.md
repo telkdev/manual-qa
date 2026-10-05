@@ -16,7 +16,7 @@ Mode is the first word: `task:`, `feature:` or `explore:`. No mode word: `task:`
 ## 0. Setup
 - Read `context/CONTEXT.md`. Missing, or `Base URL` is a placeholder: reply `QA: BLOCKED - no context/CONTEXT.md, run /qa-init` and stop.
 - Browser: the `Browser:` line under `## App` (`Driver: claude-in-chrome` also means chrome). `playwright` or no line: Playwright MCP (ToolSearch if deferred); no `browser_*` tools: reply `QA: BLOCKED - no Playwright MCP server: claude mcp add playwright -- npx @playwright/mcp@0.0.79 --headless --isolated, then restart Claude Code` and stop. `chrome`: follow `## Chrome` below. Any other value: reply `QA: BLOCKED - Browser: must be playwright or chrome` and stop.
-- Use only: Base URL, Browser, Start command, Checks, Remote writes, `## Specs`, `## Auth`, `## Test accounts`, Data reset, `## Out of scope`, `## Known quirks`.
+- Use only: Base URL, Browser, Start command, Checks, Remote writes, `## Specs`, `## Auth`, `## Test accounts`, `## Data states`, Data reset, `## Out of scope`, `## Known quirks`.
 - Re-check: the input names a TC or INC id. Before the move below, find it in the newest of `qa-output/latest/` and `qa-output/previous/` that has a findings.md: its block in findings.md or removed.md, else its heading in test-plan.md. It is the only check, under its old id, with its Steps, Expected and source unchanged. Copy that plan's `Re-check of:` line, else write `Re-check of: <its Input>`, and copy its `Diff:` line as yours.
 - If `qa-output/latest/findings.md` exists, `rm -rf qa-output/previous && mv qa-output/latest qa-output/previous`. Then `mkdir -p qa-output/latest`.
 - `curl -s -o /dev/null -w '%{http_code}' <Base URL>`. No answer and a Start command is declared: start it in the background with output to `qa-output/latest/app.log`, poll up to 60s. Still down: reply `QA: BLOCKED - app not answering at <url>, see qa-output/latest/app.log` and stop. Never stop a process you did not start.
@@ -45,13 +45,20 @@ On ANY host you never trigger a real payment or a message to a real address, and
 
 Always: never take an expectation from the code under test - in `task:` mode the NEW code is what is under test.
 
+## 1b. Look first - `task:` and `feature:`
+Before planning: run the Data reset if section 3 calls for it, sign in, then walk the flows the change or the area touches, at most 3, once as a user would - at most 25 browser calls besides the sign-in, counted in section 3's 90. No writes: stop before a submit. Write what you saw as `Facts:` lines in the plan header - where a link or submit lands, whether a search or filter applies on change or on submit, the steps a flow takes. A fact is shape, never a verdict or an Expected: the app may carry the very bug the run exists to find.
+- Focus, with either browser - here, after each section 3 key action, and in `explore:`: read `performance.timeOrigin` once per page load; after a view change inside the page (a link, Next, a save), once the new view shows, read it again with `document.activeElement` in one evaluate. Unchanged: no new document loaded.
+- Rendering, Playwright only: once per flow, browser_resize to 800 wide, navigate to its main page, wait for its content, browser_take_screenshot, `mv` the file into `qa-output/latest/`, look at it; resize back to 1280 at the end.
+A section 4 no-spec break seen here becomes a planned check with that Source.
+
 ## 2. Plan at most 6 checks (`task:`) or 8 (`feature:`), write them down
-One check per high-risk lead, plus one for the main claim. Each expectation needs a SOURCE: the task text, a spec (file + section), or pre-change behaviour (file + old line). No source, no check. Aim where careless changes break:
+One check per high-risk lead, plus one for the main claim. Each expectation needs a SOURCE: the task text, a spec (file + section), pre-change behaviour (file + old line), or a no-spec break (section 4). No source, no check. Aim where careless changes break:
 - boundary: exactly at a limit, one past, zero/empty, whitespace-only, long (one past the limit or 500 characters, generated in code, never typed);
 - order: edit, cancel, edit again; act twice; filter or sort, then add or edit; leave and come back; reload; browser back - reach both states through the UI, make every value the check reads differ between them, and go back with the browser's back, not a URL;
 - two views of one datum: after changing it in one place, read every other place showing it (list vs detail, count vs items, summary vs rows, after reload);
 - state that should reset (form after submit, selection after delete, page after filter);
-- the other route to the same action (Enter vs button, second entry point).
+- the other route to the same action (Enter vs button, second entry point);
+- an empty account: when `## Data states` declares one, the browser is Playwright and the area or change shows a list, count or empty state, add one check beyond the cap, and keep about 10 of the 90 calls for it. It signs out, signs in as that account (the same Credentials mode as `## Test accounts`), opens that view with no search or filter, and quotes what a new user is told. Expected: the message makes no claim the screen disproves (a search, filter or permission that is not there). `Source: message contradicts the state`, plus the task or spec if they state it. Read-only, and last. Any failure to read its variables or sign in as it makes that check alone `[~]`, never BLOCKED.
 
 Write `qa-output/latest/test-plan.md`. Header lines: `Input: <the prompt you were given, verbatim>`, `Mode: <mode> - <scope>`, `Browser: <playwright|chrome>`, in `task:` mode `Diff: <HEAD's sha>, working tree | <base sha>..<head sha>; untracked read: <files or none>`, and `Not covered: <leads dropped at the cap, states you could not reach, or none>`. Then per check:
 ```
@@ -62,8 +69,8 @@ Source: <task | spec file#section | pre-change: file - old line>
 ```
 
 ## 3. Run - about 60 browser calls, hard stop at 90 (`explore:` 40, hard stop 60)
-- If data state matters, run the Data reset command once first, only on a LOCAL host or when `Remote writes:` lists it.
-- Sign in once (`Method: none`: skip; Chrome: see `## Chrome`): navigate, snapshot for refs, ONE browser_fill_form, submit. `Credentials: mcp-secrets` under `## Test accounts`: pass the bare key NAME (e.g. `QA_USER`) as the value; the server substitutes it and shows it back as `<secret>QA_USER</secret>`. Otherwise read each needed variable once with `printenv NAME` and use it only in the fill - never write a credential to any file or reply.
+- If data state matters, run the Data reset command once first (unless 1b did), only on a LOCAL host or when `Remote writes:` lists it.
+- Sign in once, unless 1b did (`Method: none`: skip; Chrome: see `## Chrome`): navigate, snapshot for refs, ONE browser_fill_form, submit. `Credentials: mcp-secrets` under `## Test accounts`: pass the bare key NAME (e.g. `QA_USER`) as the value; the server substitutes it and shows it back as `<secret>QA_USER</secret>`. Otherwise read each needed variable once with `printenv NAME` and use it only in the fill - never write a credential to any file or reply.
 - A credential variable unset, empty or refused: reply `QA: BLOCKED - $NAME not readable: set it, or use Credentials: mcp-secrets` and stop. Never look for a value anywhere else (files, .env*, home, history), never type a variable name as a value, never fall back from mcp-secrets to printenv.
 - Sign-in fails after one retry: reply `QA: BLOCKED - sign-in failed: <what the page said> - qa-output/latest/` and stop.
 - Navigate by URL rather than through menus, except for back/reload checks. Snapshot only for refs or after the page changes shape. Read values with browser_evaluate, read-only and narrow (one region's text, a row count). browser_run_code_unsafe may batch one check's user actions through role/label locators (goto, click, fill, check, press, waitFor, innerText). Neither may call app code, fetch the API or do what a user could not. Answer native dialogs with browser_handle_dialog. No screenshots unless the bug is visual.
@@ -76,7 +83,7 @@ Only with `Browser: chrome`: the user's real profile - their cookies, sessions a
 - One site only: the Base URL's origin (scheme, host and port). Navigate only to URLs on it. An action that can navigate (a click, Enter in a form, "back") is the last of its batch; then read `location.origin` with javascript_tool before anything else. Off the origin, or that read refused by the site permission: you left the site - navigate to the Base URL and mark the check `[~] left the site`.
 - The session: never type a password, sign out, switch account, clear cookies, storage or site data, or change account settings (email, password, 2FA, billing). Use the session Chrome already has; on a login page, the app's or an SSO provider's, before the first check: reply `QA: BLOCKED - sign in to <Base URL> in Chrome (a profile used only for testing is best), then re-run /qa` and stop. A check that needs sign-out, another account, a first visit or empty storage is `[~] not run - needs a fresh profile: Browser: playwright`.
 - Tools: only navigate (a URL on the origin, or "back"), read_page (with filter "interactive" or max_chars), find, form_input, computer (click by ref, type, scroll, wait, screenshot, and key without cmd/ctrl/alt - Enter, Tab, Escape, arrows, Backspace), browser_batch, javascript_tool, get_page_text, read_console_messages, read_network_requests, list_connected_browsers, tabs_context_mcp, tabs_create_mcp, tabs_close_mcp. Nothing else.
-- javascript_tool is read-only and reads DOM text and `location` only: never document.cookie, localStorage, sessionStorage, IndexedDB, fetch or app functions. `find` is fuzzy: read exact text with javascript_tool.
+- javascript_tool is read-only and reads DOM text, `document.activeElement`, `performance.timeOrigin` and `location` only: never document.cookie, localStorage, sessionStorage, IndexedDB, fetch or app functions. `find` is fuzzy: read exact text with javascript_tool.
 - The section 3 rules apply with these tools. browser_batch holds at most one state change, then only reads. No browser_wait_for: wait 2s and read; once more at 5s. form_input skips keystrokes and maxlength: for a length or keystroke check, type with computer and read `value.length` back before judging. A screenshot you keep: save_to_disk, then `mv` the path it returns into `qa-output/latest/`.
 - Logs carry over between checks: right before a check's key action, read console and network with `clear: true` (the reads before the action), then read them again after it.
 - Native dialogs block Chrome: if the handler under test calls alert, confirm or prompt, the check is `[~] not run - native dialog`.
@@ -89,7 +96,13 @@ Only with `Browser: chrome`: the user's real profile - their cookies, sessions a
 3. Not the environment: app up, right account, seed data present, no collision with data you created, no stale ref or tool error (re-snapshot, retry), not just slow.
 4. Seen in the UI as a user would see it, not inferred from code.
 5. Not in `## Out of scope` and not a `## Known quirks` entry.
-A bug seen outside the checks is reported as INC only if it meets 2-5 and its expectation is plain from the task, a spec or the old code, or it is a crash the user sees - a blank page, an error screen, an action that does nothing - with an uncaught error or a 5xx from the app (its origin or its own API) as Evidence (`Source: crash`).
+A bug seen outside the checks is reported as INC only if it meets 2-5 and its expectation is plain from the task, a spec or the old code, or it is a no-spec break.
+
+No-spec breaks - anyone can point at them, so they need no other source. Each is S3 unless it blocks a flow, filed only on a view the change or the area touches, at most one block per kind per run:
+- `Source: crash` - a blank page, an error screen or an action that does nothing, with an uncaught error or a 5xx from the app (its origin or its own API) as Evidence;
+- `Source: focus lost` - focus on `BODY` or `HTML` after a view change inside the page (timeOrigin unchanged), read once the new view showed; Evidence names the action and both reads. A full page load leaving focus on BODY is normal, not this;
+- `Source: rendering` - text or a control cut off mid-word, overlapped or unreadable in a screenshot taken at 800 wide after a fresh navigation; Evidence is the image path and what it shows, and `Reproduced:` names both images. An ellipsis, a cut at the screenshot's own edge, or content that scrolls is not this;
+- `Source: message contradicts the state` - a message the app shows that the run's own reads prove false (an empty list told to clear filters nobody set); Actual quotes the message, Evidence the read. A vague message is not this.
 
 ## 5. Report - paste-ready
 `qa-output/latest/findings.md`, one block per bug (none: the single line `No bugs found.`):
