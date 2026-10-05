@@ -4,16 +4,21 @@
 ## App
 - Base URL: TODO e.g. http://localhost:3000
 - Browser: playwright
-  <!-- playwright: an isolated headless browser that signs in with the test
-  accounts below. chrome: Claude in Chrome - your real Chrome and the session
-  already signed in there; /qa never types a password in it. -->
+  <!-- playwright: a fresh isolated browser every session, signed in with the
+  test accounts below. chrome: Claude in Chrome - your real Chrome and the
+  session already signed in there. /qa stays on the Base URL's site, uses one
+  tab of its own, and never types a password, signs out or touches cookies.
+  Use a Chrome profile kept for testing, and allow the extension on this one
+  site only. -->
 - Start command (if not already running): TODO e.g. npm run dev
 - Checks: <optional - one fast command run before the browser, e.g. npm run lint && npm test>
 - Remote writes: none
   <!-- Matters only when Base URL is not localhost: on a shared host /qa never
   deletes data it did not create, and never pays, emails, publishes or calls
   an external API that writes, unless listed here, e.g. "send email to
-  *@example.test". Payments and real addresses need listing on ANY host. -->
+  *@example.test". On ANY host, payments, real addresses and any submit to a
+  third-party service (form service, webhook, CRM) need listing here too.
+  The app's own API is not a third party. -->
 
 ## Specs
 # Documents that are the app's behavioural contract. Expected results are
@@ -32,7 +37,8 @@
 - Regular user: login from $QA_USER, password from $QA_PASS
 
 ## Data reset
-- <optional - a command that restores test data, e.g. npm run seed>
+- <optional - a command that restores test data, e.g. npm run seed.
+  /qa runs it only on a local Base URL, or when Remote writes lists it>
 
 ## Out of scope
 - <areas never to test, and any URL that must not be touched (production)>

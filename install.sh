@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
-# Install manual-qa: two slash commands, the qa-runner agent /qa starts, and
-# the Playwright MCP entry.
+# Install manual-qa: two slash commands, the qa-runner and qa-checker agents
+# /qa starts, and the Playwright MCP entry.
 #
 #   sh install.sh <project-dir>    into <project-dir>/.claude/
 #   sh install.sh --global         into ~/.claude/
@@ -75,8 +75,13 @@ fi
 
 # qa-output/ is run output; .playwright-mcp/ is where the browser server
 # saves screenshots, and a `git add -A` would commit them.
+# A .gitignore whose last line has no newline would glue the entry onto that
+# line (node_modules -> node_modulesqa-output/), un-ignoring both.
 for _ig in qa-output/ .playwright-mcp/; do
   if ! grep -qx "$_ig" "$PROJECT/.gitignore" 2>/dev/null; then
+    if [ -s "$PROJECT/.gitignore" ] && [ -n "$(tail -c 1 "$PROJECT/.gitignore")" ]; then
+      printf '\n' >> "$PROJECT/.gitignore"
+    fi
     printf '%s\n' "$_ig" >> "$PROJECT/.gitignore"
     echo "added $_ig to $PROJECT/.gitignore"
   fi
