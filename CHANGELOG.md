@@ -337,6 +337,21 @@ where the same miss or false alarm happened.
 
 ### Fixed
 
+- The planner covers every area the input names: one check per area
+  first, then the criteria in order, then leads. Before, `feature: task
+  list search, filter, pagination and reports` filled all 12 slots with
+  search criteria and left reports `not covered`, missing the overdue
+  defect (14). The checker's duplicate rule now says what the same defect
+  is: the same wrong behaviour by another route, input or account. Run:
+  e3-lite-subtle 006 (14 missed); after: e3-lite-subtle 007-014, 8 runs,
+  40/40, reports checked in every plan; e3-lite-heldout-bulk 011-015
+  25/25; e0-lite-heldout-bulk 008-012, no false alarm (two real unplanted
+  bugs filed). Mean $0.98 a run.
+- The planner wrote the account passwords a spec listed into the plan
+  header and a check (e3-lite-subtle 007, from mq's demo/SPEC.md). It had
+  no credential rule; it now names the account and never copies a
+  password or code. Run: e3-lite-subtle 012-014 after the fix, no value
+  in any output. The 007 copy in mq is redacted.
 - An Expected the user edits in the plan now reaches the verdict. Only
   the checker knew `Source: user`, and only in a parenthesis it did not
   apply: the runner marked a user-added expectation `[~]` (it is not in

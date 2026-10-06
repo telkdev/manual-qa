@@ -11,7 +11,7 @@ qa-planner wrote `qa-output/latest/test-plan.md` from the task; qa-runner ran it
 
 Either file missing: reply `QA: BLOCKED - qa-runner left no plan in qa-output/latest/` and stop.
 
-Read `context/CONTEXT.md` (`## Known quirks`, `## Out of scope`, `## Specs`) and the plan header. The task text is the `Re-check of:` line when there is one, else `Input:`. In `task:` mode the change is what the `Diff:` line names: `git diff -M <base>` for a working tree, `git diff -M <base>..<head>` for commits, plus the untracked files it lists.
+Read `context/CONTEXT.md` (`## Known quirks`, `## Out of scope`, `## Specs`) and the plan header. The task text is the `Re-check of:` line when there is one, else `Input:`. In `task:` mode the change is what the `Diff:` line names: its `git diff -M`, plus the untracked files it lists.
 
 ## Each findings block (TC-nn, INC-nn)
 Its check's plan line `Source: user`: the user wrote that Expected; it holds - check only 2 and 3. Else open its source yourself - the task text, a criterion (`AC-n`: its row in the plan's `## Acceptance criteria` table, whose words must be in the task text or, in `feature:`, in the spec section the row cites), the spec file and section, the old code (`git show <base>:<path>`), or for `Source: Checks:` the test file as it was before the change, and the task text: a test asserting what the task or a spec changes on purpose is stale and fails 1 - and check:
@@ -21,7 +21,7 @@ Its check's plan line `Source: user`: the user wrote that Expected; it holds - c
 
 Fails 1, 2 or 3: move the block to removed.md under a line `Removed: <reason>`, and mark its plan heading, if it has one, `[~]` with `checker: <reason>`.
 
-The same defect as an earlier block: move it to removed.md with `Removed: duplicate of <id>`; its heading stays `[!]`.
+The same defect as an earlier block (the same wrong behaviour, by another route, input or account): move it to removed.md with `Removed: duplicate of <id>`; its heading stays `[!]`.
 
 A block that passes - fix only form: Severity on the scale (S1 only for a blocked core flow or lost data with no obvious workaround, else S2 or S3); a `Suspected cause:` that is not a line the change touched is deleted; no Evidence line: add `Evidence: none recorded`.
 
