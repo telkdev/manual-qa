@@ -34,7 +34,7 @@ Find them in the input: a list under "Acceptance criteria", "AC" or "Definition 
 
 `feature:` - read the spec sections and the routes/components for the named area (Grep, then Read only what you need). Leads are the states the UI can reach, and the create/edit form that makes the area's records, at its input bounds, even when the area names only the list.
 
-`explore:` - no checks. Write the header with `Mode: explore - <the charter>` and reply.
+`explore:` - no checks. Write the header with `Mode: explore - <the charter>` and `Budget: 40 browser calls`, and reply `QA: PLANNED - explore - qa-output/latest/`.
 
 Always: never take an expectation from the code under test - in `task:` mode the NEW code is what is under test.
 
@@ -48,13 +48,14 @@ The criteria's checks first, in criterion order; then leads no criterion covers 
 
 Steps say what a user does, in the UI's own words where the code shows them (labels, routes). The runner walks the app first and may adapt Steps to the real page; it never changes Expected or Source, so make those exact and observable.
 
-Write `qa-output/latest/test-plan.md`. Header lines: `Input: <the prompt you were given, verbatim>`, `Mode: <mode> - <scope>`, `Browser: <playwright|chrome>`, in `task:` mode `Diff: <HEAD's sha>, working tree | <base sha>..<head sha>; untracked read: <files or none>`, `Budget: <25 + 8 per check> browser calls`, `Sign in as: <the account or role the criteria need, e.g. an admin, or any>` (with `## Test accounts`: one of its rows), and `Not covered: <criteria or leads left out, or none>`. Then:
+Write `qa-output/latest/test-plan.md` (Write or Edit, never sed). Header lines: `Input: <the prompt you were given, verbatim>`, `Mode: <mode> - <scope>`, `Browser: <playwright|chrome>`, in `task:` mode `Diff: <HEAD's sha>, working tree | <base sha>..<head sha>; untracked read: <files or none>`, `Budget: <25 + 8 per check> browser calls`, `Sign in as: <the account or role the criteria need, or any>` (with `## Test accounts`: one of its rows), and `Not covered: <criteria or leads left out, or none>`. Then:
 ```
 ## Acceptance criteria
 | AC | Criterion (verbatim) | Checks | Result |
+|---|---|---|---|
 | AC-1 | <the criterion's words> | TC-01, TC-02 | |
 ```
-(`Result` stays empty - the checker fills it. A criterion with no check names why in `Checks`. In `feature:` the criterion cell ends with its spec file#section.) Then per check:
+(`Result` stays empty for the checker. A criterion with no check names why in `Checks`. In `feature:` the criterion cell ends with its spec file#section.) Then per check:
 ```
 ### [ ] TC-01 <what is checked>
 Covers: <AC-1 | lead: file:line>
@@ -63,6 +64,6 @@ Expected: <exact observable result>
 Source: <AC-1 | task | spec file#section | pre-change: file - old line>
 ```
 
-Reply with exactly one line, nothing else, the path relative as written (n = checks, a = criteria):
+Reply with exactly one line, nothing else (n = checks, a = criteria):
 `QA: PLANNED - <n> checks for <a> criteria - qa-output/latest/`
 When the user signs in (`## Auth` exists and its Method is not `none`; nor, with Playwright, `env` or `form` with `## Test accounts`), put ` - sign in as <Sign in as> when the browser opens` before ` - qa-output/latest/`.

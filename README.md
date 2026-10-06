@@ -29,7 +29,10 @@ A run has three stages, each in its own context:
    fixes the edge's result - and the free slots go to risky changes no
    criterion covers. Every check has an
    exact expected result and a source: the criterion, a spec, or the code
-   before the change.
+   before the change. For `task:` and `feature:`, `/qa` then stops and asks
+   Run / Stop, so you can read or edit `qa-output/latest/test-plan.md`
+   first; an expected result you change takes `Source: user`. `explore:`,
+   and a session that cannot ask (`claude -p`), run straight on.
 2. **`qa-runner`** (Sonnet, browser) is the tester. It walks the affected
    flows once without writing anything, fits each check's steps to the real
    page, and runs the plan. It never changes what a check expects. It files

@@ -46,9 +46,9 @@ Before the first check: run the Data reset if section 2 calls for it, sign in, t
 Then fit the plan to the real page: where a check's Steps name a control, route or step count the page does not have, rewrite them and add `Steps adapted: <what changed>` - never its Expected, Source or Covers. A check that cannot run as planned is `[~] cannot run as planned: <why>`, unless its criterion says that control or behaviour should exist: then it is a bug, judged by section 3.
 A no-spec break seen here becomes a check: add it after the planned ones, `Covers: no-spec break`, with that Source.
 
-`explore:` - no planned checks and no walk: work from the charter, recording each try as a check.
+`explore:` - no planned checks and no walk: work from the charter, recording each try as a check headed `### [ ] TC-nn <the try>`.
 
-## 2. Run - the plan's `Budget:` in browser calls, hard stop at 1.5 times it (`explore:` 40, hard stop 60)
+## 2. Run - the plan's `Budget:` in browser calls, hard stop at 1.5 times it
 - If data state matters, run the Data reset command once first (unless section 1 did), only on a LOCAL host or when `Remote writes:` lists it.
 - Sign in (`## Sign-in`), unless section 1 did.
 - Navigate by URL, not menus, except for back/reload checks. Snapshot only for refs or after the page changes shape. Read values with browser_evaluate, read-only and narrow (one region's text, a row count). browser_run_code_unsafe may batch one check's user actions through role/label locators (goto, click, fill, check, press, waitFor, innerText). Neither may call app code, fetch the API or do what a user could not. Answer native dialogs with browser_handle_dialog. Screenshots only for visual bugs.

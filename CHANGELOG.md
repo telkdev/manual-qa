@@ -11,6 +11,15 @@ same miss or false alarm happened.
 
 ### Changed
 
+- `/qa task:` and `feature:` stop once the plan is written: the command
+  asks (Run / Stop) so the user can review or edit
+  `qa-output/latest/test-plan.md` first. An Expected the user changes takes
+  `Source: user`, which the checker accepts as its source. `explore:` has
+  no planned checks and runs on; a session that cannot ask (`claude -p`,
+  the lab) runs on too. Each stage now starts only once the one before has
+  finished, background agents included; the command no longer asks for the
+  foreground. Run: none - requested by the user after a demo run in which
+  the checker started before the runner had finished.
 - Sign-in is a choice again. `/qa-init` asks it in the same question as
   the browser, once the SSO grep has run: `manual` (default), `env` or
   `sso` (offered when found). `Method: env`, Playwright only (Chrome
@@ -318,6 +327,23 @@ same miss or false alarm happened.
 
 ### Fixed
 
+- The checker left the criteria table's `Result` column empty on macOS:
+  it filled it with GNU `sed -i`, which BSD sed rejects, and handed back
+  its verdict without reading the error (a `Suspected cause:` it meant to
+  delete stayed too). The checker and planner now edit with Edit or Write,
+  never sed. The planner's table template also gains its `|---|` row: a
+  plan written without it is not a table, and the checker now looks for
+  the `## Acceptance criteria` heading instead. Run: two of four demo
+  `/qa task:` checker passes on 2026-10-06 lost their edits this way; the
+  fixed checker filled the same table, and a full run after it filled all
+  three rows.
+- `explore:` runs read like planned ones. The planner writes `Budget: 40
+  browser calls` (the runner's explore budget, which it had kept as its own
+  rule while the plan said 25) and replies `QA: PLANNED - explore - ...`
+  instead of `0 checks for 0 criteria`, which made the main session warn
+  that the plan was empty. The runner heads each try `### [ ] TC-nn`, the
+  plan's form; it had written `## TC-01 [x] ...`. Run: three
+  `/qa explore:` runs on a one-page todo app, 2026-10-06.
 - `explore:` plans write `Mode: explore - <charter>`. Before, the planner
   wrote the charter as the Mode line and the runner, which reads the mode
   from that line's first word, could take the charter's first word as the
