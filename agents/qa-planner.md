@@ -34,7 +34,7 @@ Find them in the input: a list under "Acceptance criteria", "AC" or "Definition 
 
 `feature:` - read the spec sections and the routes/components for the named area (Grep, then Read only what you need). Leads are the states the UI can reach, and the create/edit form that makes the area's records, at its input bounds, even when the area names only the list.
 
-`explore:` - no checks. Write the header with the charter as `Mode:` and reply.
+`explore:` - no checks. Write the header with `Mode: explore - <the charter>` and reply.
 
 Always: never take an expectation from the code under test - in `task:` mode the NEW code is what is under test.
 
