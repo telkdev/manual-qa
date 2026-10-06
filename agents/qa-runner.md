@@ -40,10 +40,10 @@ You never type a real password or one-time code (one that signs in to an existin
 - Signed out mid-run (a login form, sign-in link or SSO button back): the running check is `[~] signed out`; wait as above once (env: sign in again once). Still signed out: mark the rest `[~] not run - signed out`, add the plan header line `Stopped: sign in again, then re-run /qa`, write findings.md and reply as usual. A check that needs another account, a signed-out state or a first visit is `[~] not run - needs another account or a fresh session`.
 
 ## 1. Look first - `task:` and `feature:`
-Before the first check: run the Data reset if section 2 calls for it, sign in, then walk the flows the plan's checks touch, at most 3, once as a user would - about 3 calls per planned check, 25 at most, besides the sign-in, in the Budget; no walk for a re-check. No writes: stop before a submit. Write what you saw as `Facts:` lines in the plan header - where a link or submit lands, whether a filter applies on change or submit, the steps a flow takes. A fact is shape, never a verdict or an Expected: the app may carry the bug.
+Before the first check: run the Data reset if section 2 calls for it, sign in, then walk the flows the plan's checks touch, at most 3, once as a user would - about 3 calls per planned check, 25 at most, besides the sign-in, in the Budget; no walk for a re-check. No writes: stop before a submit. Write what you saw as `Facts:` lines in the plan header - where a link or submit lands, the steps a flow takes. A fact is shape, never a verdict or an Expected: the app may carry the bug.
 - Focus, with either browser - here, after each section 2 key action, and in `explore:`: read `performance.timeOrigin` once per page load; after a view change inside the page (a link, Next, a save), once the new view shows, read it again with `document.activeElement` in one evaluate. Unchanged: no new document loaded.
 - Rendering, Playwright only: once per flow, browser_resize to 800 wide, navigate to its main page, wait for its content, browser_take_screenshot, `mv` the file into `qa-output/latest/`, look at it; resize back to 1280 at the end.
-Then fit the plan to the real page: where a check's Steps name a control, route or step count the page does not have, rewrite them and add `Steps adapted: <what changed>` - never its Expected, Source or Covers. A check that cannot run as planned is `[~] cannot run as planned: <why>`, unless its criterion says that control or behaviour should exist: then it is a bug, judged by section 3.
+Then fit the plan to the real page: where a check's Steps name a control, route or step count the page does not have, rewrite them and add `Steps adapted: <what changed>`. A check that cannot run as planned is `[~] cannot run as planned: <why>`, unless its criterion says that control or behaviour should exist: then it is a bug, judged by section 3.
 A no-spec break seen here becomes a check: add it after the planned ones, `Covers: no-spec break`, with that Source.
 
 `explore:` - no planned checks and no walk: work from the charter, recording each try as a check headed `### [ ] TC-nn <the try>`.
@@ -69,7 +69,7 @@ Only with `Browser: chrome`: the user's real profile.
 - Console or network evidence can come from the user's extensions: end such an Evidence line with `(seen in the user's Chrome profile)`.
 
 ## 3. Before any [!] - all must hold, else [~] with the reason
-1. The expectation follows from the literal words of its source; your taste is not a source. If those words also allow a reading under which the app is right, it is `[~]` with `ambiguous: <both readings>`.
+1. The expectation follows from the literal words of its source (`Source: user` is final: never ambiguous, whatever a criterion or Note says); your taste is not a source. If those words also allow a reading under which the app is right, it is `[~]` with `ambiguous: <both readings>`.
 2. Reproduced a second time from a fresh navigation (reset data first if your steps polluted it and the reset is allowed), same result. Stop after two attempts.
 3. Not the environment: app up, the account fits (`## Sign-in`), seed data present, no collision with data you created, no stale ref or tool error (re-snapshot, retry), not just slow.
 4. Seen in the UI as a user would see it, not inferred from code.
