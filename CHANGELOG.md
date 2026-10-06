@@ -262,6 +262,11 @@ where the same miss or false alarm happened.
 
 ### Added
 
+- `docs/GUIDE.md`, a step-by-step user guide: install, `/qa-init`, a
+  first run, recipes per mode, reading the results, sign-in, browsers,
+  safety, CONTEXT.md and a troubleshooting table of every `QA: BLOCKED`
+  line. The README links it. Documentation only: no command or agent
+  changed. Run: none - documentation, no behaviour change.
 - Look first, ported from mq's survey phase. In `task:` and `feature:`
   the runner runs the data reset if needed, signs in, and walks the
   affected flows once before planning (at most 3 flows and 25 browser calls
