@@ -318,6 +318,10 @@ same miss or false alarm happened.
 
 ### Fixed
 
+- `explore:` plans write `Mode: explore - <charter>`. Before, the planner
+  wrote the charter as the Mode line and the runner, which reads the mode
+  from that line's first word, could take the charter's first word as the
+  mode. Found in a read of the three-stage flow on 2026-10-06.
 - `/qa <text>` with no mode word now runs as `task:` whenever the text
   describes a change or a ticket, committed or not. Before, the rule only
   chose `task:` for uncommitted changes, so `/qa PROJ-123 ...` after a
