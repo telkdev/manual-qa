@@ -102,7 +102,13 @@ On any host, it never pays, messages a real address or submits to a
 third-party service (a form service, webhook, CRM, mail or payment
 provider), and never repeats a write that happened. The app's own API is
 not a third party, even on another port or subdomain. It tests up to the
-point of no return and marks the check `[~]` instead. `Remote writes:` in CONTEXT.md lists what it may do.
+point of no return and marks the check `[~]` instead. `Remote writes:` in
+CONTEXT.md lists what it may do.
+
+With either browser it stays on the app's own site. After anything that
+can navigate, it checks where it landed; if it left, it goes straight back
+and that check is undecided. Your identity provider, while you sign in, is
+the one exception.
 
 ## After a Jira ticket
 
@@ -204,7 +210,7 @@ in CONTEXT.md. To switch later, edit that line.
 | | `playwright` (default) | `chrome` |
 | --- | --- | --- |
 | browser | a fresh, isolated profile every session | your real Chrome, through the extension |
-| sign-in | you sign in in its window, once per Claude Code session | uses the session already signed in, or you sign in in its tab |
+| sign-in | you sign in in its window, once per Claude Code session, or a test account from env | uses the session already signed in, or you sign in in its tab |
 | your cookies | never seen | used, never read, cleared or changed |
 | measured in the lab | yes | no - the lab cannot drive Chrome |
 
@@ -233,8 +239,8 @@ line before it does anything else, for example when the server is missing.
 ### Claude in Chrome
 
 `/qa` drives your real Chrome, so it is held tighter than Playwright:
-- **One site.** It navigates only to the Base URL's origin (scheme, host
-  and port), `explore:` included. After any click, Enter or back that can
+- **One site**, as with Playwright: it navigates only to the Base URL's
+  origin (scheme, host and port), `explore:` included. After any click, Enter or back that can
   navigate, it checks where it landed before doing anything else. If a
   link or redirect took it elsewhere, it goes straight back and that check
   is undecided. The one exception is your identity provider while signing
@@ -268,23 +274,26 @@ Set it up once:
 
 ## Signing in
 
-`/qa` never types a password, a one-time code or anything into a login
-page, and keeps no credentials: you sign in yourself, as whichever account
-the ticket needs. Before the browser opens, `/qa` tells you which, from the
-ticket ("sign in as an admin when the browser opens"). `## Auth` in
-CONTEXT.md says how:
+The first `/qa-init` asks how you sign in, as a choice: by hand, through
+SSO, or with a test account from env variables. `/qa` never types a real
+password or one-time code other than the test account you named, and
+CONTEXT.md holds variable names, never values. When you sign in yourself,
+`/qa` tells you which account before the browser opens, from the ticket
+("sign in as an admin when the browser opens"). `## Auth` in CONTEXT.md
+says how:
 
-- **`Method: manual`** (the default). `/qa` opens the login page and waits
-  up to 5 minutes while you sign in in its browser window (Chrome: its
-  tab). While it waits it reads only the page address: it takes no page
-  snapshot that could hold what you type. Already signed in, it goes
-  straight on. A Playwright session lasts
-  until you close Claude Code, so you sign in once, not every run.
-- **`Method: sso`**. The same, but `/qa` clicks the SSO button for you. The
-  browser may pass through your identity provider while signing in, and
-  only then. `/qa` reads nothing there but the address and touches nothing.
-  If your provider session is still live, it comes straight back; if not,
-  you sign in at the provider. Declare:
+- **`Method: manual`** (the default). `/qa` opens the app. If you are not
+  signed in, it goes to the login page and waits up to 5 minutes while you
+  sign in in its browser window (Chrome: its tab). While it waits it reads
+  only the page address: it takes no page snapshot that could hold what you
+  type. A Playwright session lasts until you close Claude Code, so you sign
+  in once, not every run.
+- **`Method: sso`**. The same, but `/qa` clicks the SSO button for you. Your
+  identity provider, and any page it sends you on to (an MFA prompt, a
+  federated provider), is part of the sign-in: `/qa` clicks and types nothing there,
+  never navigates away from it, and after the first page reads only the
+  address. If your provider session is still live, it comes straight back;
+  if not, you sign in at the provider. For example:
 
   ```
   ## Auth
@@ -292,36 +301,68 @@ CONTEXT.md says how:
   - Login route: /login
   - SSO button: Sign in with Okta
   - Identity provider: https://company.okta.com
-  - Signed in when: Sign out
+  - Signed in when: Jane Doe
   ```
 
-  `SSO button` is the label of the control that starts it; leave it out if
-  the login route redirects by itself. `Identity provider` is the origin
-  your login goes through. `Signed in when` is optional: a text only
-  signed-in pages show. With Chrome and a provider session in your testing
-  profile, SSO often needs nothing from you.
+  Every line but `Method` is optional. `Login route` is where the sign-in
+  starts; leave it out if it starts on the app's first page. `SSO button` is
+  the label of the control that starts it; leave it out if the app
+  redirects by itself. `Identity provider` is the origin your login goes
+  through. `Signed in when` is a text signed-in pages show without
+  opening a menu, like your name in the header (a "Sign out" inside a
+  closed user menu is not on the page). Without it, `/qa` counts you as
+  signed in when the page shows no login form, sign-in link or SSO
+  button. With Chrome and a provider session in
+  your testing profile, SSO often needs nothing from you.
+- **`Method: env`** (Playwright only; with Chrome it works as manual).
+  `/qa` signs in by itself: it fills the login form once with the test
+  account under `## Test accounts` that fits the ticket's role (else the
+  first), and needs no window, so `--headless` is fine. For example:
+
+  ```
+  ## Auth
+  - Method: env
+  - Login route: /login
+
+  ## Test accounts
+  - Credentials: env
+  - Regular user: login from $QA_USER, password from $QA_PASS
+  - Admin: login from $QA_ADMIN, password from $QA_ADMIN_PASS
+  ```
+
+  Set the values under `"env"` in `.claude/settings.local.json` (not
+  committed), then restart Claude Code. With `Credentials: env`, `/qa`
+  reads each with `printenv`, so the value passes through the model;
+  with `Credentials: mcp-secrets`, start the Playwright server with
+  `--secrets <file>` holding the same names, and the values never reach
+  the model. An unset variable stops the run with `QA: BLOCKED`; `/qa`
+  never looks for a value anywhere else. Use test accounts only. A
+  `Method: form` with a `## Test accounts` section, as older files and
+  mq's demo have, is read as `env`.
 - **`Method: none`**. No sign-in.
 
 Not signed in after 5 minutes, the run stops with `QA: BLOCKED` and says
-why. If you get signed out mid-run, it waits once more, then goes on. Checks
-that need a second account, a signed-out state or a first visit are left
-undecided: sign out in `/qa`'s browser window (or switch the account in
-your Chrome profile) and run `/qa` again as that account. If you are already
-signed in as an account that plainly does not fit the ticket's role, `/qa`
-waits for you to switch.
+why. If you are signed in as an account that plainly does not fit the
+ticket's role, `/qa` waits for you to switch. If you get signed out mid-run,
+it waits once more; still signed out, it stops, keeps what it found, and
+tells you to sign in again. Checks that need a second account are left
+undecided: run `/qa` again with a ticket that names that account, and
+switch to it when asked. Checks that need a signed-out state or a first
+visit stay undecided.
 
 ## context/CONTEXT.md
 
 `/qa-init` drafts it from your repo. On a first run it leaves a `TODO:` only
-for what `/qa` cannot run without - the base URL, and the login route when
-the app has a sign-in - and writes `none` for every optional section. It
+for the base URL, which `/qa` cannot run without, and writes `none` for
+every optional section. It
 holds:
 - base URL, browser and start command;
 - an optional `Checks:` command (lint, types, unit tests), run once before
   the browser;
 - the spec documents;
 - how you sign in: `manual`, `sso` (with the SSO button and the identity
-  provider, which it finds in your code) or `none` - never a credential;
+  provider, which it finds in your code), `env` (variable names under
+  `## Test accounts`, never values) or `none`;
 - a data-reset command, out-of-scope areas and known quirks.
 
 `/qa` reads those sections and ignores everything else, so a richer

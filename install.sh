@@ -6,8 +6,8 @@
 #   sh install.sh --global         into ~/.claude/
 #
 # Project installs also:
-# - add CONTEXT.md.example as context/CONTEXT.md.example (never over an
-#   existing file);
+# - copy CONTEXT.md.example to context/CONTEXT.md.example, replacing an
+#   older copy (it is only a reference; context/CONTEXT.md is never touched);
 # - add qa-output/ and .playwright-mcp/ to .gitignore;
 # - register the Playwright MCP server in .mcp.json. A missing file is
 #   created; an existing one gains the entry through jq, and other servers
@@ -70,7 +70,7 @@ if [ -z "$PROJECT" ]; then
 fi
 
 # The example is ours and only a reference: always the current one, so an
-# upgrade never leaves an older shape (test accounts) for anyone to copy.
+# upgrade never leaves an older shape for anyone to copy.
 mkdir -p "$PROJECT/context"
 if ! cmp -s "$HERE/CONTEXT.md.example" "$PROJECT/context/CONTEXT.md.example" 2>/dev/null; then
   cp "$HERE/CONTEXT.md.example" "$PROJECT/context/CONTEXT.md.example"
@@ -107,8 +107,8 @@ JSON
 elif grep -q '"playwright"' "$MCP"; then
   echo "$MCP already has a playwright server - left as it is"
   if grep -q -- '--headless' "$MCP"; then
-    echo "remove \"--headless\" from its args in $MCP and restart Claude Code:"
-    echo "/qa now opens a browser window for you to sign in"
+    echo "if the app has a sign-in and the playwright args include \"--headless\","
+    echo "remove it in $MCP and restart Claude Code: /qa opens a window for you to sign in"
   fi
 elif command -v jq >/dev/null 2>&1; then
   _tmp="$MCP.tmp.$$"
