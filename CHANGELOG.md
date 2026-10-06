@@ -11,7 +11,60 @@ same miss or false alarm happened.
 
 ### Changed
 
-- No credentials. `## Test accounts`, `Credentials: env | mcp-secrets`,
+- Sign-in is a choice again. `/qa-init` asks it in the same question as
+  the browser, once the SSO grep has run: `manual` (default), `env` or
+  `sso` (offered when found). `Method: env`, Playwright only (Chrome
+  treats it as manual), brings back the pre-removal sign-in: `## Test
+  accounts` with variable names, `Credentials: env` (one `printenv` per
+  name, used only in the fill) or `mcp-secrets` (the bare name, the server
+  substitutes it), ONE `browser_fill_form` on the Login route with the row
+  that fits the plan's `Sign in as:` (else the first), BLOCKED on an unset
+  variable or a sign-in that fails twice, and one more sign-in when signed
+  out mid-run. `Method: form` with a `## Test accounts` section is read as
+  env, so older CONTEXT.md files and mq's demo sign in by themselves.
+  `/qa-init` writes `$QA_USER` / `$QA_PASS` and tells the user to set them
+  under `env` in `.claude/settings.local.json`; it never asks for a value.
+  The planner names a Test accounts row in `Sign in as:` and does not tell
+  the user to sign in when env does it. A `--headless` entry is flagged
+  only for `manual` or `sso`. Runner and qa-init wording was trimmed to
+  stay under 17KB and 4KB.
+  Run: none - requested by the owner on 2026-10-06, so that repeat runs
+  and the lab need no human: under the credential-free version every
+  `claude -p` lab run on the demo would wait 5 minutes at sign-in and end
+  BLOCKED, while mq's bench already stages `Credentials: mcp-secrets` with
+  a `--secrets` file for the demo's `## Test accounts`.
+- Sign-in fixes from the handoff's reviewer-verified list:
+  - Signed in: the `Signed in when:` marker shows, or the page shows no
+    login form, sign-in link or SSO button. A "Sign out" inside a closed
+    user menu is not in the DOM, so a marker-only test waited 5 minutes
+    and BLOCKed a correct sign-in. A landing page with only a "Log in"
+    link no longer counts as signed in. qa-init, the template and the
+    README now ask for a marker visible without opening a menu (the
+    user's name).
+  - Signed out mid-run is a login form, sign-in link or SSO button coming
+    back, never "the marker gone", which a menu marker would fake.
+  - On the identity provider the runner clicks nothing either: under
+    Playwright nothing stopped a click on an account tile, a consent
+    "Allow" or an MFA push.
+  - An invented password is never submitted as a real account's new or
+    reset password (`[~] not run - would change a real password`).
+  - Only a TODO Base URL blocks. A leftover `Login route: TODO` from the
+    old template blocked every run while `/qa-init` reported nothing; the
+    runner now skips a TODO route, and `/qa-init` says to fill or delete
+    any other TODO line.
+  - `/qa-init` takes the identity provider with `grep -o` for the URL and
+    never Reads the auth config, which often holds a client secret.
+  - `Method: env` submits with a `browser_run_code_unsafe` click, then
+    polls with `browser_evaluate`. In the pinned @playwright/mcp 0.0.79
+    bundle, `browser_fill_form` and `browser_run_code_unsafe` take no
+    snapshot, while a `browser_click` or Enter submit does, and in full
+    snapshot mode that snapshot is written to `.playwright-mcp/page-*.yml`.
+    Only `Credentials: mcp-secrets` values are redacted there, so a failed
+    printenv sign-in could have written the typed test password to disk.
+  Run: none - each item came out of a review workflow on 2026-10-06
+  (wf_1ce6236e-7da) and was checked against the current files; the
+  snapshot facts were read in the pinned coreBundle.js.
+- No credentials (partly reverted by the entry above). `## Test accounts`, `Credentials: env | mcp-secrets`,
   the `printenv` reads and the credential guard are gone; `/qa` never types
   a password or code into any login or identity-provider page. `## Auth`
   takes `Method: manual` (default; also `form` or none given), `sso` or
@@ -47,6 +100,30 @@ same miss or false alarm happened.
     a reference) and warns about a `--headless` left in an existing entry;
     `/qa-init` no longer copies the example's shape, so an old template
     cannot bring test accounts back.
+- Sign-in follow-ups, from a per-fix check and a fresh end-to-end read:
+  - Signed in now means the `Signed in when:` marker shows (or, with no
+    marker, no login form or SSO button), not "off the Login route": an
+    app whose SSO button sits on `/` could never be seen as signed in. The
+    runner opens the Base URL first and goes to the Login route only when
+    not signed in, so a Chrome run no longer risks signing the user out by
+    opening `/login`.
+  - The account fits when `Account shown:` is not plainly other than
+    `Sign in as:`; an app that shows no account name fits. Before, it
+    could BLOCK a correct sign-in and turn every real bug into `[~]`.
+  - During SSO, any origin the provider sends the page on to (MFA such as
+    Duo, a federated provider) is part of the sign-in; the runner never
+    navigates away from it.
+  - A navigating action ends a `browser_run_code_unsafe` batch too, so the
+    origin is read before anything else happens.
+  - The password rule covers real passwords and codes; a value the runner
+    invents for a sign-up or password-field check is allowed.
+  - `/qa-init` greps for SSO with `-l` and never opens `.env*` other than
+    `.env.example`, so a client secret cannot reach the conversation. Only
+    the Base URL may be TODO; `Login route` is optional, and the template
+    lists the optional Auth keys as comments.
+  - README "Signing in" matches the runner: the first provider page is
+    read once, a mid-run sign-out stops after one more wait, and a second
+    account means another run.
 - `## Data states` and the empty-account check are parked: they needed a
   sign-in as a second account. `message contradicts the state` stays a
   no-spec break on the account the user signed in as.

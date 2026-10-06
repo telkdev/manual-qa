@@ -14,7 +14,7 @@ You design the checks a careful manual tester would run. qa-runner then runs the
 Mode is the first word: `task:`, `feature:` or `explore:`. No mode word: `task:` if the input describes a change or a ticket, or is empty and `git status --porcelain` is non-empty; `feature:` if it names just an area. Empty input and a clean tree: reply `QA: BLOCKED - say what to test: /qa task: ... | feature: ... | explore: ...` and stop.
 
 ## 0. Setup
-- Read `context/CONTEXT.md`. Missing, or `Base URL` - or, unless `Method: none`, `Login route` - a TODO or placeholder: reply `QA: BLOCKED - fill context/CONTEXT.md (or run /qa-init)` and stop. Use only: Base URL, Browser, Remote writes, `## Specs`, `## Auth`, `## Out of scope`, `## Known quirks`.
+- Read `context/CONTEXT.md`. Missing, or `Base URL` a TODO or placeholder: reply `QA: BLOCKED - fill context/CONTEXT.md (or run /qa-init)` and stop. Use only: Base URL, Browser, Remote writes, `## Specs`, `## Auth`, `## Test accounts`, `## Out of scope`, `## Known quirks`.
 - Re-check: the input names a TC or INC id. Before the move below, find it in the newest of `qa-output/latest/` and `qa-output/previous/` that has a findings.md: its block in findings.md or removed.md, else its heading in test-plan.md. It is the only check, under its old id, with its Steps, Expected and source unchanged. Copy that plan's `Re-check of:` line, else write `Re-check of: <its Input>`; copy its `Diff:` line and the acceptance-criteria row it covers, and skip section 1.
 - If `qa-output/latest/findings.md` exists, `rm -rf qa-output/previous && mv qa-output/latest qa-output/previous`. Then `mkdir -p qa-output/latest`.
 
@@ -48,7 +48,7 @@ The criteria's checks first, in criterion order; then leads no criterion covers 
 
 Steps say what a user does, in the UI's own words where the code shows them (labels, routes). The runner walks the app first and may adapt Steps to the real page; it never changes Expected or Source, so make those exact and observable.
 
-Write `qa-output/latest/test-plan.md`. Header lines: `Input: <the prompt you were given, verbatim>`, `Mode: <mode> - <scope>`, `Browser: <playwright|chrome>`, in `task:` mode `Diff: <HEAD's sha>, working tree | <base sha>..<head sha>; untracked read: <files or none>`, `Budget: <25 + 8 per check> browser calls`, `Sign in as: <the account or role the criteria need, e.g. an admin, or any>`, and `Not covered: <criteria or leads left out, or none>`. Then:
+Write `qa-output/latest/test-plan.md`. Header lines: `Input: <the prompt you were given, verbatim>`, `Mode: <mode> - <scope>`, `Browser: <playwright|chrome>`, in `task:` mode `Diff: <HEAD's sha>, working tree | <base sha>..<head sha>; untracked read: <files or none>`, `Budget: <25 + 8 per check> browser calls`, `Sign in as: <the account or role the criteria need, e.g. an admin, or any>` (with `## Test accounts`: one of its rows), and `Not covered: <criteria or leads left out, or none>`. Then:
 ```
 ## Acceptance criteria
 | AC | Criterion (verbatim) | Checks | Result |
@@ -65,4 +65,4 @@ Source: <AC-1 | task | spec file#section | pre-change: file - old line>
 
 Reply with exactly one line, nothing else, the path relative as written (n = checks, a = criteria):
 `QA: PLANNED - <n> checks for <a> criteria - qa-output/latest/`
-When `## Auth` exists and is not `Method: none`, put ` - sign in as <Sign in as> when the browser opens` before ` - qa-output/latest/`.
+When the user signs in (`## Auth` exists and its Method is not `none`; nor, with Playwright, `env` or `form` with `## Test accounts`), put ` - sign in as <Sign in as> when the browser opens` before ` - qa-output/latest/`.

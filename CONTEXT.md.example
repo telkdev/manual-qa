@@ -1,5 +1,5 @@
-# QA Context - read by /qa; /qa-init drafts it. No credentials here or
-# anywhere: /qa never types one - you sign in yourself.
+# QA Context - read by /qa; /qa-init drafts it. Never a credential value
+# here: you sign in yourself, or name env variables under Test accounts.
 
 ## App
 - Base URL: TODO e.g. http://localhost:3000
@@ -26,18 +26,30 @@
 - none
 
 ## Auth
-# Method: manual - /qa opens the Login route and waits up to 5 minutes for
-#   you to sign in in its browser window (Chrome: its tab).
-# Method: sso - the same, but /qa first clicks the SSO button; it may pass
-#   through the identity provider only while signing in, and touches nothing
-#   there. With a live provider session it comes straight back.
+# Method: manual - /qa opens the Base URL; not signed in, it goes to the
+#   Login route and waits up to 5 minutes for you to sign in in its browser
+#   window (Chrome: its tab).
+# Method: sso - the same, but /qa clicks the SSO button for you. The
+#   identity provider, and any page it sends you on to (MFA), is part of the
+#   sign-in: /qa types nothing there.
+# Method: env - Playwright only: /qa signs in by itself with a test account
+#   from the env variables named under Test accounts (Chrome: as manual).
 # Method: none - no sign-in.
 - Method: manual
-- Login route: TODO e.g. /login
-- Signed in when: <optional - a text only signed-in pages show, e.g. Sign out>
-# For sso, also:
-# - SSO button: <the label that starts it, e.g. Sign in with Okta>
-# - Identity provider: <its origin, e.g. https://company.okta.com>
+# Optional - uncomment what applies:
+# - Login route: /login
+# - Signed in when: Jane Doe      (a text signed-in pages show without opening a menu, e.g. your name)
+# - SSO button: Sign in with Okta
+# - Identity provider: https://company.okta.com
+
+# ## Test accounts - only for Method: env. Variable NAMES, never values. Set
+# them under "env" in .claude/settings.local.json, then restart Claude Code.
+# Credentials: env - /qa reads them with printenv.
+# Credentials: mcp-secrets - the Playwright server runs with --secrets <file>
+#   holding these names; the values never reach the model.
+# - Credentials: env
+# - Regular user: login from $QA_USER, password from $QA_PASS
+# - Admin: login from $QA_ADMIN, password from $QA_ADMIN_PASS
 
 ## Data reset
 - none
