@@ -5,9 +5,19 @@ reply lines.
 
 ## [Unreleased]
 
-Nothing below is measured yet. Before it is merged, run the lab cells in
-CLAUDE.md and one Chrome run by hand. The Run: lines cite mq runs where the
-same miss or false alarm happened.
+Measured on 2026-10-06 at a2d355a (planner, runner, checker), mq branch
+`lab/2026-10-06-three-stage`, every finding adjudicated by hand:
+
+- Held-out bulk, `e3-lite-heldout-bulk` x3: 5/5 each, 15/15, no false
+  alarm; `e0-lite-heldout-bulk` x2: 0 findings. About $0.95 a run.
+- Feature audit, subtle set, `e3-lite-subtle` x3: 5, 5, 4 = 14/15 (one run
+  planned no reports check and missed 14), no false alarm, $1.00-1.16 a
+  run. A plain Claude session, `e3-ablation-subtle` x3 the same day: 4, 4,
+  4 = 12/15, missing the 500-character boundary (12) every time, $0.83-1.40
+  a run, plus 1-3 unseeded remarks a run that nobody judged.
+
+Not yet run: one Chrome run by hand. The Run: lines below cite mq runs
+where the same miss or false alarm happened.
 
 ### Changed
 
