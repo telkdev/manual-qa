@@ -3,35 +3,50 @@
 Manual QA for web apps, done by Claude Code in a real browser: the
 [Playwright MCP server](https://github.com/microsoft/playwright-mcp) by
 default, or [Claude in Chrome](https://claude.com/chrome). It comes as two
-slash commands and two subagents, about 28KB of prompt in all, with no
+slash commands and three subagents, about 33KB of prompt in all, with no
 scripts or dependencies.
 
 ```
-/qa task: <what you just changed>     after a coding task - the main use
+/qa <what you just changed>           after a coding task - the main use
 /qa feature: <area>                   no diff: test an area against its spec
 /qa explore: <charter>                exploratory session, no upfront plan
 /qa task: re-check TC-02              re-run one finding from the last run
 /qa-init                              draft or check context/CONTEXT.md
 ```
 
-A run has two stages:
+One command does all of it. The first word picks the mode, and you can
+leave it out: text that describes a change runs as `task:`, a bare area
+name runs as `feature:`, and `/qa` with nothing after it tests your
+uncommitted changes. Write `task:`, `feature:` or `explore:` only when you
+want to be sure.
 
-1. **`qa-runner`** reads the change (`git diff`) or the spec. In `task:`
-   and `feature:` it then looks first: it walks the affected flows once in
-   the browser, without writing anything, to learn their shape. Then it plans up to 6-8 checks that are
-   likely to break. Every check has a sourced expectation. It drives the app
-   in a real browser, and files a bug only when it reproduced it twice,
-   recording the value both times, and ruled out the environment.
-2. **`qa-checker`** is a second reader with a fresh context and no
-   browser. It opens every source a finding cites and moves the finding to
-   `removed.md`, with the reason, if the source's words do not support it or
-   allow a reading under which the app is right. It demotes every pass that
-   does not show the value it read. Then it gives the verdict, and never
-   says PASS when nothing was verified.
+A run has three stages, each in its own context:
 
-A plain Claude session can test as hard as the runner. It cannot check its
-own reading with someone who did not make it. That is what the second stage
-is for.
+1. **`qa-planner`** (Opus, no browser) is the test designer. It reads the
+   ticket or task, its acceptance criteria, the change (`git diff`) and the
+   specs, and writes the plan: every acceptance criterion gets its own
+   checks - one for what it states, and one for its edge when something
+   fixes the edge's result - and the free slots go to risky changes no
+   criterion covers. Every check has an
+   exact expected result and a source: the criterion, a spec, or the code
+   before the change.
+2. **`qa-runner`** (Sonnet, browser) is the tester. It walks the affected
+   flows once without writing anything, fits each check's steps to the real
+   page, and runs the plan. It never changes what a check expects. It files
+   a bug only when it reproduced it twice, recording the value both times,
+   and ruled out the environment.
+3. **`qa-checker`** (Sonnet, no browser) is a second reader. It opens every
+   source a finding cites and moves the finding to `removed.md`, with the
+   reason, if the source's words do not support it or allow a reading under
+   which the app is right. It demotes every pass that does not show the
+   value it read, marks each acceptance criterion passed, failed, undecided
+   or not covered, and gives the verdict. It never says PASS when nothing
+   was verified.
+
+A plain Claude session plans, tests and judges in one head, and tests what
+it noticed rather than what the ticket asked. Here the test design gets a
+stronger model and a clean context, every criterion is covered on purpose,
+and every result is checked by someone who did not make it.
 
 **Breaks that need no spec.** Most expectations must cite the task, a spec
 or the old code. Four kinds of break anyone can point at are filed without
@@ -56,26 +71,28 @@ of each kind per run. A long-standing one you accept goes under
 
 The output is two files:
 
-- `qa-output/latest/test-plan.md` - the checks, marked `[x]` passed (with the
-  value read), `[!]` bug or `[~]` undecided (with the reason), and a
+- `qa-output/latest/test-plan.md` - the acceptance criteria table with each
+  criterion's result, then the checks, marked `[x]` passed (with the value
+  read), `[!]` bug or `[~]` undecided (with the reason), and a
   `Not covered:` line;
 - `qa-output/latest/findings.md` - one paste-ready bug report per finding:
   severity, steps, expected with its source, actual, evidence, and in
   `task:` mode the suspected line.
 
 The reply is one line: `QA: PASS`, `QA: FAIL` or `QA: BLOCKED`, with the
-number of undecided checks when there are any, and what to do when a Chrome
-run had to stop part-way. The previous run is kept in `qa-output/previous/`.
+number of undecided checks and of criteria not covered when there are any,
+and what to do when a Chrome run had to stop part-way. The previous run is kept in `qa-output/previous/`.
 Findings the checker took out are in `qa-output/latest/removed.md`.
 
-**`/qa` runs in its own contexts.** The command only starts the two agents
-and prints the last one's line. The diff, the snapshots and the 60-90
-browser calls stay in the agents' contexts, so you can run `/qa` at the end
+**`/qa` runs in its own contexts.** The command only starts the three
+agents and prints the last one's line. The diff, the snapshots and up to
+120-180 browser calls stay in the agents' contexts, so you can run `/qa` at the end
 of a long coding conversation:
 - it costs the same as in a fresh one, because nothing re-reads your
   conversation on every browser call;
 - your conversation stays as it was;
-- your model is not switched mid-conversation; the agents run on Sonnet.
+- your model is not switched mid-conversation; the planner runs on Opus,
+  the runner and the checker on Sonnet.
 
 **Safe by default.** On a Base URL that is not
 `localhost`/`127.0.0.1`/`*.local`/`*.test`, `/qa` never:
@@ -85,12 +102,72 @@ of a long coding conversation:
 On any host, it never pays, messages a real address or submits to a
 third-party service (a form service, webhook, CRM, mail or payment
 provider), and never repeats a write that happened. The app's own API is
-not a third party, even on another port or subdomain. It tests up to the point of no return and marks the check `[~]`
-instead. `Remote writes:` in CONTEXT.md lists what it may do.
+not a third party, even on another port or subdomain. It tests up to the
+point of no return and marks the check `[~]` instead. `Remote writes:` in CONTEXT.md lists what it may do.
 
-**Large diffs.** Over about 600 changed lines it reads in full only the
-files the task names or implies, and lists the rest as `not read: N files`
-in the plan header.
+## After a Jira ticket
+
+Paste the ticket after `/qa`: its key, summary and acceptance criteria.
+
+```
+/qa PROJ-123 Export the task list as CSV.
+Acceptance criteria:
+- The Export button downloads tasks.csv with the columns Title, Status, Due.
+- Filters on the list apply to the export.
+- An empty list exports only the header row.
+```
+
+**Each acceptance criterion is tested in the browser, black-box.** The
+planner numbers them AC-1, AC-2... and gives each one check for exactly
+what it says. It adds a second for the criterion's edge (a boundary, the
+empty or error case, the other route, after a reload) when the criterion's
+words, a spec or the old code say what the edge should do - an edge nothing
+pins down would only end as "ambiguous". Ask for more with
+`checks per criterion: 3` anywhere in the input; it plans as many as have a
+source and notes any shortfall in the criterion's row. A criterion a browser
+cannot see (a log line, a backend job) is marked `not testable`, and is not
+counted as uncovered.
+
+The diff is used to aim those checks at the code that implements each
+criterion, and the free slots, at least 3 when the diff has them, go to
+risky changes no criterion mentions. A criterion the diff does not implement is still tested: a
+missing feature is the bug a diff cannot show.
+
+The plan starts with a table, which the checker fills in at the end:
+
+```
+| AC   | Criterion (verbatim)                               | Checks       | Result         |
+| AC-1 | The Export button downloads tasks.csv with ...     | TC-01, TC-02 | passed         |
+| AC-2 | Filters on the list apply to the export.           | TC-03, TC-04 | failed (TC-04) |
+| AC-3 | An empty list exports only the header row.         | TC-05        | passed         |
+```
+
+**The ticket's words are what bugs are measured against.** The checker
+holds each finding to them. Concrete criteria ("downloads tasks.csv with
+three columns") give sharp checks. A vague ticket ("improve export") gives
+few `[!]` and more `[~] ambiguous`. That is on purpose: it will not invent
+what the ticket did not say.
+
+**Which code it tests:**
+- Uncommitted changes, if there are any.
+- Everything committed, on a branch: the whole branch since it left the
+  default branch (`main`), however many commits.
+- Everything committed, on `main`: the recent commits whose messages match
+  the ticket, looking back 8 commits; with no match, the last commit. Put
+  the Jira key in your commit messages.
+
+**Small and big tickets.** One run plans at most 12 checks, with a browser
+budget of 25 calls plus 8 per check. That covers about 4-9 criteria,
+depending on how many have an edge, with 3 slots kept for the diff. With
+more, the later criteria get 1 check each; beyond that their rows say
+`not covered` and the reply counts them, so run `/qa` again with just those
+criteria. Over about 600 changed lines, the
+planner reads in full only the files the criteria name or imply, and lists
+the rest as `not read: N files`.
+
+Each run replaces `qa-output/latest/` and keeps the one before in
+`qa-output/previous/`. Copy a run's files elsewhere if you want to keep
+more than two.
 
 ## Install
 
@@ -100,8 +177,8 @@ sh manual-qa/install.sh /path/to/your/project
 ```
 
 The installer:
-- copies the two commands into `.claude/commands/` and the `qa-runner` and
-  `qa-checker` agents into `.claude/agents/`;
+- copies the two commands into `.claude/commands/` and the `qa-planner`,
+  `qa-runner` and `qa-checker` agents into `.claude/agents/`;
 - adds a 2KB `context/CONTEXT.md.example`;
 - adds `qa-output/` and `.playwright-mcp/` to `.gitignore`;
 - registers the Playwright MCP server in the project's `.mcp.json`,
@@ -241,8 +318,9 @@ The false-alarm rates cannot be told apart. The single-agent version that
 followed ran on the blind task only: 10/10 in 2 runs at $0.18-0.25, and
 0 false alarms at $0.14-0.19 in the 2 clean runs after the ambiguity rule.
 On the feature audit, a plain Claude session with no special prompt also
-found 11/15, for less. The two-stage version, the breadth rules and the
-Chrome browser are not measured yet. Lab cells have 1-11 runs, and there is
+found 11/15, for less. The three-stage version (with the Opus planner and
+acceptance-criteria coverage), the breadth rules and the Chrome browser are
+not measured yet. Lab cells have 1-11 runs, and there is
 no real-repository data yet.
 
 The pipeline is broader in a feature audit: it also reported minor focus,

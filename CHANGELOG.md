@@ -11,7 +11,49 @@ same miss or false alarm happened.
 
 ### Changed
 
-- `/qa` is two stages. `qa-runner` plans, drives the browser and files
+- `/qa` is three stages: `qa-planner` (Opus, no browser), then `qa-runner`
+  (Sonnet, browser), then `qa-checker` (Sonnet, no browser). The planner
+  takes over mode detection, re-check lookup, the output rotation, reading
+  the change and writing the plan. The runner walks the app, fits each
+  check's Steps to the real page (`Steps adapted:`), and runs the plan
+  within its `Budget:` line (25 + 8 calls per check, hard stop at 1.5
+  times that). It never changes an Expected, Source or Covers. A check the
+  real UI cannot do is `[~] cannot run as planned`, unless its criterion
+  says that control should exist: then it is a bug.
+  Run: none - requested by the user. mq's case writer sat in its own
+  context for the same reason: test design is reasoning work that should
+  not share a context with 90 browser calls. Its benefit was never measured
+  there (the lead's cost about $1.4 per run), so this needs the lab before
+  merge.
+- Acceptance criteria first. The planner numbers the input's criteria
+  AC-1.. (a list under Acceptance criteria/AC/Definition of done, or
+  Given/When/Then; in `feature:` the spec's rules; none: the main claim)
+  and gives each a check for what it states, plus one for its edge only
+  when the criterion's words, a spec or the old code fix the edge's result
+  (an unsourced edge would only end ambiguous); `checks per criterion: <n>`
+  asks for more, as many as have a source. Diff leads no criterion covers
+  fill the free slots, at least 3 when there are such leads, at most 12
+  checks in all. Every criterion gets a row, those over the cap too. A
+  criterion the browser cannot observe is `not testable` and not counted
+  as uncovered. In `feature:` the criteria are the spec's rules, cited by
+  file and section. The plan opens with an `## Acceptance criteria` table;
+  the checker fills each row's Result (passed, failed, undecided, not
+  testable, not covered) and the reply adds `, <c> criteria not covered`.
+  A re-check skips criteria extraction and keeps the old row; `explore:`
+  has no table. The runner reads the plan's `Diff:` line and the specs for
+  its own INC and Suspected-cause rules, and walks about 3 calls per
+  planned check. A criterion no hunk
+  implements is still tested, since a missing implementation is invisible
+  in a diff.
+  Run: none - requested by the user for Jira tickets. mq evidence for the
+  coverage idea: a 2026-09-05 plan read a search spec with eight rules and
+  left its grammar untested (qa-case-writer-rationale.md:36-46), and
+  e1-task 001 missed D10, whose only record was a skip at the cap
+  (CHANGELOG.md:336-345).
+- On a branch with everything committed, the change is the whole branch
+  since it left the default branch (`git merge-base`), not the last 8
+  commits.
+- `/qa` was two stages. `qa-runner` plans, drives the browser and files
   candidates. Then `qa-checker`, a fresh context with no browser, re-reads
   every finding against the source it cites, removes the unsupported ones,
   demotes every `[x]` without a `PASS: <action> -> <value>` line, and writes
@@ -73,8 +115,8 @@ same miss or false alarm happened.
 - The wording trimmed in the browser-choice change is restored: the Input
   line, the priorities clause, the examples, "the pre-change code is the
   oracle", "or a short wait", and "the path relative as written". Size
-  limits are now 19KB for qa-runner, 4.5KB for qa-checker, 4KB for
-  qa-init, and 1KB for qa.md.
+  limits are now 9KB for qa-planner, 16KB for qa-runner, 5KB for
+  qa-checker, 4KB for qa-init, and 1KB for qa.md.
 
 ### Added
 
@@ -153,6 +195,11 @@ same miss or false alarm happened.
 
 ### Fixed
 
+- `/qa <text>` with no mode word now runs as `task:` whenever the text
+  describes a change or a ticket, committed or not. Before, the rule only
+  chose `task:` for uncommitted changes, so `/qa PROJ-123 ...` after a
+  commit had no stated mode. The README leads with plain `/qa` and has a
+  section on running it after a Jira ticket, small or big.
 - `install.sh` and `/qa-init` add a newline before appending to a
   `.gitignore` that lacks one. Before, `node_modules` became
   `node_modulesqa-output/`, un-ignoring both. `/qa-init` also ignores

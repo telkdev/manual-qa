@@ -1,8 +1,9 @@
 # manual-qa - repo instructions
 
 Two Claude Code slash commands, `commands/qa.md` and
-`commands/qa-init.md`, two subagents, `agents/qa-runner.md` and
-`agents/qa-checker.md`, plus `install.sh` and `CONTEXT.md.example`. Plain
+`commands/qa-init.md`, three subagents, `agents/qa-planner.md`,
+`agents/qa-runner.md` and `agents/qa-checker.md`, plus `install.sh` and
+`CONTEXT.md.example`. Plain
 markdown and POSIX sh. No build, no dependencies, no tests to compile.
 
 It replaces a five-agent pipeline of 13 commands and ~742KB of prompts and
@@ -10,27 +11,33 @@ scripts. That pipeline grew by adding a rule for every failure it saw, and
 it never once measured whether the rules helped. On its own fixture, the
 ~10KB first version matched or beat it on change-driven runs for 4.5-19% of
 the cost, and trailed its latest version on the feature audit (11/15 vs
-15/15), where a plain Claude session also scored 11/15. The two-stage
+15/15), where a plain Claude session also scored 11/15. The staged
 version exists to beat that plain session; it is not measured yet. Do not
 rebuild the old pipeline here.
 
 ## Rules
 
-- **Small is the feature.** `agents/qa-runner.md` stays under 19KB,
-  `agents/qa-checker.md` under 4.5KB, `commands/qa.md` under 1KB and
+- **Small is the feature.** `agents/qa-planner.md` stays under 9KB,
+  `agents/qa-runner.md` under 16KB, `agents/qa-checker.md` under 5KB,
+  `commands/qa.md` under 1KB and
   `qa-init.md` under 4KB (1KB = 1,000 bytes; check with `wc -c`). No
   scripts, no state kept between runs beyond `qa-output/previous/`, no
   further commands. A new check, rule, mode or file is added only
   when a run (real, or in the lab below) shows a miss or a false alarm it
   would have prevented. Write that run in the CHANGELOG entry.
-- **Two stages, no more.** `/qa` starts `qa-runner` (plan, browser, gate,
-  findings), then `qa-checker` (a fresh reader with no browser that
-  re-checks every finding and pass against its source and writes the
-  verdict). Each runs in its own context so the browser work never re-reads
-  or fills the user's conversation; the command does nothing else. The
-  checker exists because an independent second reader is what a plain
-  Claude session lacks. Do not add a planner, a lead, a reporter or a
-  browser to the checker - that is the pipeline this replaced.
+- **Three stages, no more.** `/qa` starts `qa-planner` (Opus, no browser:
+  acceptance criteria, change and specs -> the plan, with every check's
+  Expected and Source), then `qa-runner` (Sonnet, browser: walks the app,
+  adapts Steps to the real page, runs the plan, gates and files findings;
+  never changes an Expected or Source), then `qa-checker` (Sonnet, no
+  browser: re-checks every finding, pass and criterion against its source
+  and writes the verdict). Each runs in its own context so the browser work
+  never re-reads or fills the user's conversation; the command does nothing
+  else. The planner exists because test design is reasoning work that
+  should not share a context with 90 browser calls; the checker because an
+  independent second reader is what a plain Claude session lacks. Do not
+  add a lead, a scout, a reporter, a browser to the planner or checker, or
+  state across runs - that is the pipeline this replaced.
 - **Safe by default.** On a non-local Base URL nothing destructive or
   outward-facing happens unless `Remote writes:` lists it. On any host, no
   payment, message to a real address or write to another site happens
@@ -75,7 +82,9 @@ rebuild the old pipeline here.
    sh scripts/bench.sh report
    ```
    Adjudicate every finding by hand: the regex signatures misattribute both
-   ways. The bench stages every file in `agents/`, so both stages run.
+   ways. The bench stages every file in `agents/`, so all three stages run;
+   the planner runs on Opus, so expect a higher cost per run than the
+   single-agent rows.
 4. Chrome, by hand: copy mq's `demo/` to a scratch directory, install there,
    set `Browser: chrome`, sign in to the demo in a testing Chrome profile,
    run `/qa task: ...` interactively, adjudicate, read `/cost`. Write the

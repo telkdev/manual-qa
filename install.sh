@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
-# Install manual-qa: two slash commands, the qa-runner and qa-checker agents
-# /qa starts, and the Playwright MCP entry.
+# Install manual-qa: two slash commands, the qa-planner, qa-runner and
+# qa-checker agents /qa starts, and the Playwright MCP entry.
 #
 #   sh install.sh <project-dir>    into <project-dir>/.claude/
 #   sh install.sh --global         into ~/.claude/
