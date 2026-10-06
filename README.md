@@ -1,51 +1,172 @@
 # manual-qa
 
-Manual QA for web apps, done by Claude Code in a real browser through the
-[Playwright MCP server](https://github.com/microsoft/playwright-mcp). It
-comes as two slash commands and one subagent, about 12KB of prompt in
-all, with no scripts or dependencies.
+Manual QA for web apps, done by Claude Code in a real browser: the
+[Playwright MCP server](https://github.com/microsoft/playwright-mcp) by
+default, or [Claude in Chrome](https://claude.com/chrome). It comes as two
+slash commands and three subagents, about 35KB of prompt in all, with no
+scripts or dependencies.
 
 ```
-/qa task: <what you just changed>     after a coding task - the main use
+/qa <what you just changed>           after a coding task - the main use
 /qa feature: <area>                   no diff: test an area against its spec
 /qa explore: <charter>                exploratory session, no upfront plan
+/qa task: re-check TC-02              re-run one finding from the last run
 /qa-init                              draft or check context/CONTEXT.md
 ```
 
-A run reads the change (`git diff`) or the spec and plans up to 6-8 checks
-that are likely to break. Every check has a sourced expectation. It then
-drives the app in a real browser and reports only what it reproduced. The
-output is two files:
+One command does all of it. The first word picks the mode, and you can
+leave it out: text that describes a change runs as `task:`, a bare area
+name runs as `feature:`, and `/qa` with nothing after it tests your
+uncommitted changes. Write `task:`, `feature:` or `explore:` only when you
+want to be sure.
 
-- `qa-output/latest/test-plan.md` - the checks, marked `[x]` passed, `[!]` bug
-  or `[~]` undecided;
+A run has three stages, each in its own context:
+
+1. **`qa-planner`** (Opus, no browser) is the test designer. It reads the
+   ticket or task, its acceptance criteria, the change (`git diff`) and the
+   specs, and writes the plan: every acceptance criterion gets its own
+   checks - one for what it states, and one for its edge when something
+   fixes the edge's result - and the free slots go to risky changes no
+   criterion covers. Every check has an
+   exact expected result and a source: the criterion, a spec, or the code
+   before the change.
+2. **`qa-runner`** (Sonnet, browser) is the tester. It walks the affected
+   flows once without writing anything, fits each check's steps to the real
+   page, and runs the plan. It never changes what a check expects. It files
+   a bug only when it reproduced it twice, recording the value both times,
+   and ruled out the environment.
+3. **`qa-checker`** (Sonnet, no browser) is a second reader. It opens every
+   source a finding cites and moves the finding to `removed.md`, with the
+   reason, if the source's words do not support it or allow a reading under
+   which the app is right. It demotes every pass that does not show the
+   value it read, marks each acceptance criterion passed, failed, undecided
+   or not covered, and gives the verdict. It never says PASS when nothing
+   was verified.
+
+A plain Claude session plans, tests and judges in one head, and tests what
+it noticed rather than what the ticket asked. Here the test design gets a
+stronger model and a clean context, every criterion is covered on purpose,
+and every result is checked by someone who did not make it.
+
+**Breaks that need no spec.** Most expectations must cite the task, a spec
+or the old code. Four kinds of break anyone can point at are filed without
+one, each as S3 unless it blocks a flow. In the lab, the older pipeline
+found the last three in bugs nobody planted (in 7, 4 and 5 runs); the first
+manual-qa version and a plain Claude session found none of them:
+- a crash: a blank page, an error screen or a dead control, with the error
+  or 5xx behind it;
+- focus lost: after a view change inside the page (no new page load),
+  focus is left on the page body, so a keyboard or screen-reader user is
+  dropped at the top;
+- rendering: text or a control cut off mid-word, overlapped or unreadable
+  in a screenshot at 800px wide, seen in two fresh loads (Playwright only;
+  an ellipsis is not a cut);
+- a message the screen itself proves false, such as an empty list told
+  to "clear the filters" nobody set.
+
+These are filed only on views the change or the area touches, at most one
+of each kind per run. A long-standing one you accept goes under
+`## Known quirks`, and it is not reported again.
+
+The output is two files:
+
+- `qa-output/latest/test-plan.md` - the acceptance criteria table with each
+  criterion's result, then the checks, marked `[x]` passed (with the value
+  read), `[!]` bug or `[~]` undecided (with the reason), and a
+  `Not covered:` line;
 - `qa-output/latest/findings.md` - one paste-ready bug report per finding:
   severity, steps, expected with its source, actual, evidence, and in
   `task:` mode the suspected line.
 
-The reply is one line. The previous run is kept in `qa-output/previous/`.
+The reply is one line: `QA: PASS`, `QA: FAIL` or `QA: BLOCKED`, with the
+number of undecided checks and of criteria not covered when there are any,
+and what to do when a Chrome run had to stop part-way. The previous run is kept in `qa-output/previous/`.
+Findings the checker took out are in `qa-output/latest/removed.md`.
 
-**`/qa` runs in its own context.** The command only starts the `qa-runner`
-subagent and prints its one line. The diff, the snapshots and the 60-90
-browser calls stay in the agent's context, so you can run `/qa` at the end
+**`/qa` runs in its own contexts.** The command only starts the three
+agents and prints the last one's line. The diff, the snapshots and up to
+120-180 browser calls stay in the agents' contexts, so you can run `/qa` at the end
 of a long coding conversation:
 - it costs the same as in a fresh one, because nothing re-reads your
   conversation on every browser call;
 - your conversation stays as it was;
-- your model is not switched mid-conversation; the agent runs on Sonnet.
+- your model is not switched mid-conversation; the planner runs on Opus,
+  the runner and the checker on Sonnet.
 
-**Safe by default on a shared host.** On a Base URL that is not
+**Safe by default.** On a Base URL that is not
 `localhost`/`127.0.0.1`/`*.local`/`*.test`, `/qa` never:
-- deletes data it did not create;
+- deletes or bulk-changes data it did not create, a data reset included;
 - pays, emails, publishes, invites or calls an external API that writes.
 
-It tests up to the point of no return and marks the check `[~]` instead.
-`Remote writes:` in CONTEXT.md lists what it may do there. Payments and
-messages to real addresses must be listed even on localhost.
+On any host, it never pays, messages a real address or submits to a
+third-party service (a form service, webhook, CRM, mail or payment
+provider), and never repeats a write that happened. The app's own API is
+not a third party, even on another port or subdomain. It tests up to the
+point of no return and marks the check `[~]` instead. `Remote writes:` in CONTEXT.md lists what it may do.
 
-**Large diffs.** Over about 600 changed lines it reads in full only the
-files the task names or implies, and lists the rest as `not read: N files`
-in the plan header.
+## After a Jira ticket
+
+Paste the ticket after `/qa`: its key, summary and acceptance criteria.
+
+```
+/qa PROJ-123 Export the task list as CSV.
+Acceptance criteria:
+- The Export button downloads tasks.csv with the columns Title, Status, Due.
+- Filters on the list apply to the export.
+- An empty list exports only the header row.
+```
+
+**Each acceptance criterion is tested in the browser, black-box.** The
+planner numbers them AC-1, AC-2... and gives each one check for exactly
+what it says. It adds a second for the criterion's edge (a boundary, the
+empty or error case, the other route, after a reload) when the criterion's
+words, a spec or the old code say what the edge should do - an edge nothing
+pins down would only end as "ambiguous". Ask for more with
+`checks per criterion: 3` anywhere in the input; it plans as many as have a
+source and notes any shortfall in the criterion's row. A criterion a browser
+cannot see (a log line, a backend job) is marked `not testable`, and is not
+counted as uncovered.
+
+The diff is used to aim those checks at the code that implements each
+criterion, and the free slots, at least 3 when the diff has them, go to
+risky changes no criterion mentions. A criterion the diff does not implement is still tested: a
+missing feature is the bug a diff cannot show.
+
+The plan starts with a table, which the checker fills in at the end:
+
+```
+| AC   | Criterion (verbatim)                               | Checks       | Result         |
+| AC-1 | The Export button downloads tasks.csv with ...     | TC-01, TC-02 | passed         |
+| AC-2 | Filters on the list apply to the export.           | TC-03, TC-04 | failed (TC-04) |
+| AC-3 | An empty list exports only the header row.         | TC-05        | passed         |
+```
+
+**The ticket's words are what bugs are measured against.** The checker
+holds each finding to them. Concrete criteria ("downloads tasks.csv with
+three columns") give sharp checks. A vague ticket ("improve export") gives
+few `[!]` and more `[~] ambiguous`. That is on purpose: it will not invent
+what the ticket did not say.
+
+**Which code it tests:**
+- Uncommitted changes, if there are any.
+- Everything committed, on a branch: the whole branch since it left the
+  default branch (`main`), however many commits.
+- Everything committed, on `main`: the recent commits whose messages match
+  the ticket, looking back 8 commits; with no match, the last commit. Put
+  the Jira key in your commit messages.
+
+**Small and big tickets.** One run plans at most 12 checks, with a browser
+budget of 25 calls plus 8 per check. That covers about 4-9 criteria,
+depending on how many have an edge, with 3 slots kept for the diff. With
+more, the later criteria get 1 check each; beyond that their rows say
+`not covered` and the reply counts them, so run `/qa` again with just those
+criteria. Over about 600 changed lines, the
+planner reads in full only the files the criteria name or imply, and lists
+the rest as `not read: N files`.
+
+Each run replaces `qa-output/latest/` and keeps the one before in
+`qa-output/previous/`. Copy a run's files elsewhere if you want to keep
+more than two.
 
 ## Install
 
@@ -55,9 +176,9 @@ sh manual-qa/install.sh /path/to/your/project
 ```
 
 The installer:
-- copies the two commands into `.claude/commands/` and the `qa-runner`
-  agent into `.claude/agents/`;
-- adds a 1KB `context/CONTEXT.md.example`;
+- copies the two commands into `.claude/commands/` and the `qa-planner`,
+  `qa-runner` and `qa-checker` agents into `.claude/agents/`;
+- adds a 2KB `context/CONTEXT.md.example`;
 - adds `qa-output/` and `.playwright-mcp/` to `.gitignore`;
 - registers the Playwright MCP server in the project's `.mcp.json`,
   creating the file or adding the entry beside your other servers.
@@ -71,48 +192,141 @@ then prints the one command that removes the rest of that pipeline; it
 deletes nothing itself. Check `~/.claude/` too: a global copy of the old
 pipeline would still offer its other commands everywhere.
 
-`sh install.sh --global` installs into `~/.claude/` instead, and prints the one `claude mcp add --scope user ...` line that
-registers the browser for every project. Copying `commands/*.md` and
-`agents/*.md` by hand works too.
+`sh install.sh --global` installs into `~/.claude/` instead, and prints the
+one `claude mcp add --scope user ...` line that registers the browser for
+every project. Copying `commands/*.md` and `agents/*.md` by hand works too.
 
-## Playwright MCP
+## Choosing the browser
 
-Every browser action goes through the Playwright MCP server, pinned to
-`@playwright/mcp@0.0.79`, the version these commands were measured with.
-The entry the installer writes is:
+The first `/qa-init` asks which browser to use and writes it as `Browser:`
+in CONTEXT.md. To switch later, edit that line.
+
+| | `playwright` (default) | `chrome` |
+| --- | --- | --- |
+| browser | a fresh, isolated profile every session | your real Chrome, through the extension |
+| sign-in | you sign in in its window, once per Claude Code session | uses the session already signed in, or you sign in in its tab |
+| your cookies | never seen | used, never read, cleared or changed |
+| measured in the lab | yes | no - the lab cannot drive Chrome |
+
+### Playwright MCP
+
+Pinned to `@playwright/mcp@0.0.79`, the version these commands were
+measured with. The entry the installer writes is:
 
 ```json
-"playwright": { "command": "npx", "args": ["@playwright/mcp@0.0.79", "--headless", "--isolated"] }
+"playwright": { "command": "npx", "args": ["@playwright/mcp@0.0.79", "--isolated"] }
 ```
 
-`--isolated` gives every session a fresh browser profile, so no cookies
-leak between runs. If something is wrong, `/qa` says so in its one
+`--isolated` keeps the browser profile in memory for one Claude Code
+session: `/qa` runs in that session share its sign-in and cookies, and a
+new session starts clean. The window is visible, because you sign in there
+yourself (see "Signing in" below). If something is wrong, `/qa` says so in its one
 line before it does anything else, for example when the server is missing.
 
 | situation | change |
 | --- | --- |
-| you want to watch it | remove `--headless` |
-| the server reports a missing browser | run what its message says (e.g. `npx @playwright/mcp@0.0.79 install-browser chrome-for-testing`), or add `"--browser", "chromium"` |
+| the app has no sign-in (`Method: none`) and you do not want the window | add `"--headless"` |
+| the server reports a missing browser | run what its message says (e.g. `npx @playwright/mcp@0.0.79 install-browser chrome-for-testing`), or add `"--browser", "chromium"` (what the lab used) |
 | a container with a browser you cannot download | add `"--executable-path", "/path/to/chrome"` |
-| credentials must never reach the model | add `"--secrets", "/path/outside/the/repo/qa.env"` and declare `Credentials: mcp-secrets` in CONTEXT.md |
+| a URL the browser must never request (production) | add `"--blocked-origins", "https://prod.example.com"` - a guard against mistakes, not a security boundary |
 
-Without `--secrets`, `/qa` reads each account variable once with
-`printenv` and uses it only in the login form. It never writes a credential
-to a file or a reply.
+### Claude in Chrome
+
+`/qa` drives your real Chrome, so it is held tighter than Playwright:
+- **One site.** It navigates only to the Base URL's origin (scheme, host
+  and port), `explore:` included. After any click, Enter or back that can
+  navigate, it checks where it landed before doing anything else. If a
+  link or redirect took it elsewhere, it goes straight back and that check
+  is undecided. The one exception is your identity provider while signing
+  in with SSO. The extension's site permission (step 2 below) stops it
+  acting on any other site, but pages still load: do not add your identity
+  provider there; you answer anything it asks.
+- **Your session and cookies are left alone.** It never types a password,
+  signs out, switches account, clears cookies or storage, or changes
+  account settings. Its page reads never touch `document.cookie` or
+  storage. A check that needs a signed-out, first-visit or second-account
+  state is skipped with `needs a fresh profile`.
+- **One tab, one profile.** It opens its own tab, uses only that one, and
+  closes it on every exit. A tab the app opens during a check is closed
+  again. It will not start unless the extension is connected in exactly one
+  Chrome browser. It uses a short list of the extension's
+  tools: no keyboard shortcuts, window resizing, recording or uploads.
+- **Clean evidence.** It clears the console and network logs before each
+  check's key action, so nothing carries over from the previous check.
+  Evidence that may come from one of your extensions is marked as seen in
+  your profile.
+
+Set it up once:
+1. Make a Chrome profile used only for testing, install the extension
+   there, and sign in to your app in it.
+2. In the extension's site permissions, allow only your app's site. This is
+   the hard limit; the rule in the agent is the second one.
+3. Keep the extension connected in that profile only.
+4. Stay at the screen while `/qa` runs. If a native `alert`/`confirm`
+   dialog opens, the run keeps what it found so far and the reply tells you
+   to dismiss the dialog.
+
+## Signing in
+
+`/qa` never types a password, a one-time code or anything into a login
+page, and keeps no credentials: you sign in yourself, as whichever account
+the ticket needs. Before the browser opens, `/qa` tells you which, from the
+ticket ("sign in as an admin when the browser opens"). `## Auth` in
+CONTEXT.md says how:
+
+- **`Method: manual`** (the default). `/qa` opens the login page and waits
+  up to 5 minutes while you sign in in its browser window (Chrome: its
+  tab). While it waits it reads only the page address: it takes no page
+  snapshot that could hold what you type. Already signed in, it goes
+  straight on. A Playwright session lasts
+  until you close Claude Code, so you sign in once, not every run.
+- **`Method: sso`**. The same, but `/qa` clicks the SSO button for you. The
+  browser may pass through your identity provider while signing in, and
+  only then. `/qa` reads nothing there but the address and touches nothing.
+  If your provider session is still live, it comes straight back; if not,
+  you sign in at the provider. Declare:
+
+  ```
+  ## Auth
+  - Method: sso
+  - Login route: /login
+  - SSO button: Sign in with Okta
+  - Identity provider: https://company.okta.com
+  - Signed in when: Sign out
+  ```
+
+  `SSO button` is the label of the control that starts it; leave it out if
+  the login route redirects by itself. `Identity provider` is the origin
+  your login goes through. `Signed in when` is optional: a text only
+  signed-in pages show. With Chrome and a provider session in your testing
+  profile, SSO often needs nothing from you.
+- **`Method: none`**. No sign-in.
+
+Not signed in after 5 minutes, the run stops with `QA: BLOCKED` and says
+why. If you get signed out mid-run, it waits once more, then goes on. Checks
+that need a second account, a signed-out state or a first visit are left
+undecided: sign out in `/qa`'s browser window (or switch the account in
+your Chrome profile) and run `/qa` again as that account. If you are already
+signed in as an account that plainly does not fit the ticket's role, `/qa`
+waits for you to switch.
 
 ## context/CONTEXT.md
 
-`/qa-init` drafts it from your repo and marks what it cannot ground as
-`TODO:`. It holds:
-- base URL and start command;
+`/qa-init` drafts it from your repo. On a first run it leaves a `TODO:` only
+for what `/qa` cannot run without - the base URL, and the login route when
+the app has a sign-in - and writes `none` for every optional section. It
+holds:
+- base URL, browser and start command;
 - an optional `Checks:` command (lint, types, unit tests), run once before
   the browser;
 - the spec documents;
-- the login route and test accounts, as env var NAMES;
+- how you sign in: `manual`, `sso` (with the SSO button and the identity
+  provider, which it finds in your code) or `none` - never a credential;
 - a data-reset command, out-of-scope areas and known quirks.
 
 `/qa` reads those sections and ignores everything else, so a richer
-CONTEXT.md from another tool works as is.
+CONTEXT.md from another tool works as is. A `Driver: claude-in-chrome`
+line from mq is read as `Browser: chrome`.
 
 ## What it will not do
 
@@ -120,34 +334,41 @@ CONTEXT.md from another tool works as is.
   or commits. A defect whose fix is obvious is reported with the suspected
   line; fixing it is your call.
 - **Report a mismatch against an expectation it made up.** Every expected
-  result cites the task text, a spec, or the code before the change.
+  result cites the task text, a spec, or the code before the change, and a
+  second reader checks the citation.
 - **Report what it could not reproduce, or what is the environment.** Those
   are marked `[~]` with the reason. A false alarm costs more trust than a
   miss.
+- **Say PASS when nothing was tested.** A sign-in that did not happen, or
+  a run where no check passed or failed, ends in `QA: BLOCKED`.
 
 ## Measured
 
-These commands were measured in a private lab repository against a fuller
-five-agent pipeline they replace. The lab had a fixture app with seeded
-defects, and every finding was adjudicated by hand.
+The single-stage version was measured in a private lab repository against
+the fuller five-agent pipeline it replaces. The lab had a fixture app with
+seeded defects, and every finding was adjudicated by hand. Found counts are
+totals over all runs of a cell.
 
-| scenario | five-agent pipeline, per run | manual-qa, per run |
+| scenario | five-agent pipeline, all versions | manual-qa, first (lite) version |
 | --- | --- | --- |
-| a task written blind, 5 planted defects | 9/10 found, $4.13, 15 min | 15/15 found, $0.42, 1.5 min |
+| a task written blind, 5 planted defects | 9/10 found, $4.13, 15 min a run | 15/15 found, $0.42, 1.5 min a run |
 | 5 subtle defects inside a refactor diff | 49/55, $3.66, 11.5 min | 15/15, $0.68, 2.2 min |
-| feature audit, no diff | 31/40, $12.76, 48 min | 11/15, $0.57, 1.9 min |
-| false alarms over all clean runs | 1 in 9 | 0 in 8 |
+| feature audit, no diff | 31/40, $12.76, 48 min (latest version: 15/15, $6.45-8.05) | 11/15, $0.57, 1.9 min |
+| false alarms over all clean runs | 1 in 15 | 1 in 11 (lite and agent) |
 
-The version shipped here runs the same method in the `qa-runner` agent,
-plus the guards above. On the blind task it found 10/10 in 2 runs at
-$0.18-0.25. One clean run filed a false alarm on an ambiguous sentence
-of the task, and that is what the ambiguity rule exists for; the 2 clean
-runs after the rule had 0 false alarms at $0.14-0.19.
+The false-alarm rates cannot be told apart. The single-agent version that
+followed ran on the blind task only: 10/10 in 2 runs at $0.18-0.25, and
+0 false alarms at $0.14-0.19 in the 2 clean runs after the ambiguity rule.
+On the feature audit, a plain Claude session with no special prompt also
+found 11/15, for less. The three-stage version (with the Opus planner and
+acceptance-criteria coverage), the breadth rules and the Chrome browser are
+not measured yet. Lab cells have 1-11 runs, and there is
+no real-repository data yet.
 
-The pipeline is broader in a feature audit: it also reported minor a11y,
-narrow-viewport and empty-state issues. `feature:` stays strictly inside
-the area you name, so name it wide or use `explore:`. Lab runs use 2-11
-repeats per cell, and there is no real-repository data yet.
+The pipeline is broader in a feature audit: it also reported minor focus,
+narrow-viewport and empty-state issues. `feature:` stays inside the area
+you name plus the form that creates its records, so name it wide or use
+`explore:`.
 
 ## Developing
 

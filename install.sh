@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
-# Install manual-qa: two slash commands, the qa-runner agent /qa starts, and
-# the Playwright MCP entry.
+# Install manual-qa: two slash commands, the qa-planner, qa-runner and
+# qa-checker agents /qa starts, and the Playwright MCP entry.
 #
 #   sh install.sh <project-dir>    into <project-dir>/.claude/
 #   sh install.sh --global         into ~/.claude/
@@ -16,7 +16,7 @@ set -eu
 
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 MCP_PKG="@playwright/mcp@0.0.79"
-MCP_ADD="claude mcp add playwright -- npx $MCP_PKG --headless --isolated"
+MCP_ADD="claude mcp add playwright -- npx $MCP_PKG --isolated"
 [ $# -eq 1 ] || { echo "usage: sh install.sh <project-dir> | --global" >&2; exit 2; }
 
 if [ "$1" = "--global" ]; then
@@ -62,21 +62,30 @@ fi
 if [ -z "$PROJECT" ]; then
   echo
   echo "Register the browser once for all projects (if 'claude mcp list' shows no playwright):"
-  echo "  claude mcp add --scope user playwright -- npx $MCP_PKG --headless --isolated"
+  echo "  claude mcp add --scope user playwright -- npx $MCP_PKG --isolated"
+  echo "An older user-scope playwright entry with --headless: remove it and add it"
+  echo "again with the line above - /qa opens a window for you to sign in."
   echo "next: in a project, /qa-init"
   exit 0
 fi
 
+# The example is ours and only a reference: always the current one, so an
+# upgrade never leaves an older shape (test accounts) for anyone to copy.
 mkdir -p "$PROJECT/context"
-if [ ! -e "$PROJECT/context/CONTEXT.md.example" ]; then
+if ! cmp -s "$HERE/CONTEXT.md.example" "$PROJECT/context/CONTEXT.md.example" 2>/dev/null; then
   cp "$HERE/CONTEXT.md.example" "$PROJECT/context/CONTEXT.md.example"
   echo "installed $PROJECT/context/CONTEXT.md.example"
 fi
 
 # qa-output/ is run output; .playwright-mcp/ is where the browser server
 # saves screenshots, and a `git add -A` would commit them.
+# A .gitignore whose last line has no newline would glue the entry onto that
+# line (node_modules -> node_modulesqa-output/), un-ignoring both.
 for _ig in qa-output/ .playwright-mcp/; do
   if ! grep -qx "$_ig" "$PROJECT/.gitignore" 2>/dev/null; then
+    if [ -s "$PROJECT/.gitignore" ] && [ -n "$(tail -c 1 "$PROJECT/.gitignore")" ]; then
+      printf '\n' >> "$PROJECT/.gitignore"
+    fi
     printf '%s\n' "$_ig" >> "$PROJECT/.gitignore"
     echo "added $_ig to $PROJECT/.gitignore"
   fi
@@ -89,7 +98,7 @@ if [ ! -e "$MCP" ]; then
   "mcpServers": {
     "playwright": {
       "command": "npx",
-      "args": ["$MCP_PKG", "--headless", "--isolated"]
+      "args": ["$MCP_PKG", "--isolated"]
     }
   }
 }
@@ -97,9 +106,13 @@ JSON
   echo "created $MCP with the playwright server"
 elif grep -q '"playwright"' "$MCP"; then
   echo "$MCP already has a playwright server - left as it is"
+  if grep -q -- '--headless' "$MCP"; then
+    echo "remove \"--headless\" from its args in $MCP and restart Claude Code:"
+    echo "/qa now opens a browser window for you to sign in"
+  fi
 elif command -v jq >/dev/null 2>&1; then
   _tmp="$MCP.tmp.$$"
-  if jq --arg pkg "$MCP_PKG" '.mcpServers = ((.mcpServers // {}) + {playwright: {command: "npx", args: [$pkg, "--headless", "--isolated"]}})' "$MCP" > "$_tmp"; then
+  if jq --arg pkg "$MCP_PKG" '.mcpServers = ((.mcpServers // {}) + {playwright: {command: "npx", args: [$pkg, "--isolated"]}})' "$MCP" > "$_tmp"; then
     mv "$_tmp" "$MCP"
     echo "added the playwright server to $MCP"
   else

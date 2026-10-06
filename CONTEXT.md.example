@@ -1,37 +1,53 @@
-# QA Context - read by /qa. Fill every TODO; /qa-init drafts it.
-# Never put a credential value in this file - env var NAMES only.
+# QA Context - read by /qa; /qa-init drafts it. No credentials here or
+# anywhere: /qa never types one - you sign in yourself.
 
 ## App
 - Base URL: TODO e.g. http://localhost:3000
-- Start command (if not already running): TODO e.g. npm run dev
+- Browser: playwright
+  <!-- playwright: a separate browser window with a fresh profile; you sign
+  in there once per Claude Code session. chrome: Claude in Chrome - your
+  real Chrome and the session already signed in there. /qa stays on the Base
+  URL's site, uses one tab of its own, and never types a password, signs out
+  or touches cookies. Use a Chrome profile kept for testing, and allow the
+  extension on this one site only. -->
+- Start command (if not already running): e.g. npm run dev
 - Checks: <optional - one fast command run before the browser, e.g. npm run lint && npm test>
 - Remote writes: none
   <!-- Matters only when Base URL is not localhost: on a shared host /qa never
   deletes data it did not create, and never pays, emails, publishes or calls
   an external API that writes, unless listed here, e.g. "send email to
-  *@example.test". Payments and real addresses need listing on ANY host. -->
+  *@example.test". On ANY host, payments, real addresses and any submit to a
+  third-party service (form service, webhook, CRM) need listing here too.
+  The app's own API is not a third party. -->
 
 ## Specs
 # Documents that are the app's behavioural contract. Expected results are
 # taken from these, from the task text, or from the code before the change.
-- <e.g. docs/SPEC.md - or remove this line if there is none>
+- none
 
 ## Auth
-- Method: form
+# Method: manual - /qa opens the Login route and waits up to 5 minutes for
+#   you to sign in in its browser window (Chrome: its tab).
+# Method: sso - the same, but /qa first clicks the SSO button; it may pass
+#   through the identity provider only while signing in, and touches nothing
+#   there. With a live provider session it comes straight back.
+# Method: none - no sign-in.
+- Method: manual
 - Login route: TODO e.g. /login
-
-## Test accounts
-# Credentials: env (default) - /qa reads the variables with printenv.
-# Credentials: mcp-secrets - the Playwright server was started with
-#   --secrets <file> holding these names; the values never reach the model.
-- Credentials: env
-- Regular user: login from $QA_USER, password from $QA_PASS
+- Signed in when: <optional - a text only signed-in pages show, e.g. Sign out>
+# For sso, also:
+# - SSO button: <the label that starts it, e.g. Sign in with Okta>
+# - Identity provider: <its origin, e.g. https://company.okta.com>
 
 ## Data reset
-- <optional - a command that restores test data, e.g. npm run seed>
+- none
+  <!-- a command that restores test data, e.g. npm run seed. /qa runs it
+  only on a local Base URL, or when Remote writes lists it -->
 
 ## Out of scope
-- <areas never to test, and any URL that must not be touched (production)>
+- none
+  <!-- areas never to test, and any URL that must not be touched (production) -->
 
 ## Known quirks
-- <behaviour that looks like a bug and is not - it will not be reported>
+- none
+  <!-- behaviour that looks like a bug and is not - it will not be reported -->

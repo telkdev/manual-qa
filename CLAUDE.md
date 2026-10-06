@@ -1,39 +1,71 @@
 # manual-qa - repo instructions
 
 Two Claude Code slash commands, `commands/qa.md` and
-`commands/qa-init.md`, one subagent, `agents/qa-runner.md`, plus
-`install.sh` and `CONTEXT.md.example`. Plain
+`commands/qa-init.md`, three subagents, `agents/qa-planner.md`,
+`agents/qa-runner.md` and `agents/qa-checker.md`, plus `install.sh` and
+`CONTEXT.md.example`. Plain
 markdown and POSIX sh. No build, no dependencies, no tests to compile.
 
 It replaces a five-agent pipeline of 13 commands and ~742KB of prompts and
 scripts. That pipeline grew by adding a rule for every failure it saw, and
-it never once measured whether the rules helped. On its own fixture, this
-~10KB version found as much or more for 10-25% of the cost. Do not rebuild
-the pipeline here.
+it never once measured whether the rules helped. On its own fixture, the
+~10KB first version matched or beat it on change-driven runs for 4.5-19% of
+the cost, and trailed its latest version on the feature audit (11/15 vs
+15/15), where a plain Claude session also scored 11/15. The staged
+version exists to beat that plain session; it is not measured yet. Do not
+rebuild the old pipeline here.
 
 ## Rules
 
-- **Small is the feature.** `agents/qa-runner.md` stays under 9KB,
-  `commands/qa.md` under 1KB and `qa-init.md` under 3KB. A new check, rule, mode or file is added only
+- **Small is the feature.** `agents/qa-planner.md` stays under 9KB,
+  `agents/qa-runner.md` under 17KB, `agents/qa-checker.md` under 5KB,
+  `commands/qa.md` under 1KB and
+  `qa-init.md` under 4KB (1KB = 1,000 bytes; check with `wc -c`). No
+  scripts, no state kept between runs beyond `qa-output/previous/`, no
+  further commands. A new check, rule, mode or file is added only
   when a run (real, or in the lab below) shows a miss or a false alarm it
   would have prevented. Write that run in the CHANGELOG entry.
-- **One agent, for isolation only.** `/qa` starts `qa-runner` so that the
-  browser work never re-reads, or fills, the user's conversation; the
-  command itself does nothing else. Do not split the agent into planner,
-  tester and reporter - that is the pipeline this replaced.
+- **Three stages, no more.** `/qa` starts `qa-planner` (Opus, no browser:
+  acceptance criteria, change and specs -> the plan, with every check's
+  Expected and Source), then `qa-runner` (Sonnet, browser: walks the app,
+  adapts Steps to the real page, runs the plan, gates and files findings;
+  never changes an Expected or Source), then `qa-checker` (Sonnet, no
+  browser: re-checks every finding, pass and criterion against its source
+  and writes the verdict). Each runs in its own context so the browser work
+  never re-reads or fills the user's conversation; the command does nothing
+  else. The planner exists because test design is reasoning work that
+  should not share a context with 90 browser calls; the checker because an
+  independent second reader is what a plain Claude session lacks. Do not
+  add a lead, a scout, a reporter, a browser to the planner or checker, or
+  state across runs - that is the pipeline this replaced.
 - **Safe by default.** On a non-local Base URL nothing destructive or
-  outward-facing happens unless `Remote writes:` lists it. This is the one
-  rule that is not waiting for a miss to justify it.
+  outward-facing happens unless `Remote writes:` lists it. On any host, no
+  payment, message to a real address or write to another site happens
+  unless it is listed, and a write that happened is never repeated. Safety
+  and honest verdicts (never PASS when nothing was verified) are the rules
+  that do not wait for a miss to justify them.
 - **It reports, never repairs.** The commands never edit app code, install,
   or commit. They write only under `qa-output/` (plus `context/CONTEXT.md`
   and `.gitignore` for init).
 - **No false alarms over recall.** Every `[!]` needs a sourced expectation,
   a second reproduction and an environment check. Do not weaken that gate
   to find more.
-- **Playwright MCP is the browser.** Tool names are the `browser_*` set of
-  `@playwright/mcp@0.0.79`. Changing the pin needs one lab run on the new
-  version.
-- **Credentials by name only.** Never write a credential value anywhere.
+- **Two browsers, chosen once.** `/qa-init` asks and writes `Browser:` in
+  CONTEXT.md. `playwright` (the default, and the measured one) uses the
+  `browser_*` tools of `@playwright/mcp@0.0.79`; changing the pin needs one
+  lab run on the new version. `chrome` uses Claude in Chrome
+  (`mcp__claude-in-chrome__*`): the user's real profile, so it stays on the
+  Base URL's origin, works in one tab it creates and closes, never types a
+  password, signs out or touches cookies or storage, and uses only the
+  tools `## Chrome` in qa-runner lists. The lab cannot drive Chrome
+  (`claude -p` has no signed-in Chrome): test it by hand, see below. Do not
+  add a third browser.
+- **No credentials.** The user signs in by hand (`Method: manual`) or
+  through SSO (`Method: sso`); `/qa` never types a password or code into a
+  login or identity-provider page, keeps no credential, and passes through
+  the identity provider's origin only while signing in. Test accounts in
+  env variables were removed on purpose: the right account differs per
+  ticket. Do not bring them back without the owner.
 - **Paths and style.** Every path in a reply or output starts with
   `qa-output/`. Markdown only, no emojis. Never `$1`, `$2`... in a command
   file - Claude Code substitutes them; use `$ARGUMENTS`.
@@ -55,4 +87,14 @@ the pipeline here.
    sh scripts/bench.sh report
    ```
    Adjudicate every finding by hand: the regex signatures misattribute both
-   ways.
+   ways. Nobody can sign in by hand in a lab run, so the bench must start
+   the Playwright server with `--storage-state <file>` holding a demo
+   session it made through the demo's API; the runner then finds itself
+   signed in. Until mq's `scripts/bench.sh` does that, lab runs on an app
+   with a login BLOCK at sign-in. The bench stages every file in `agents/`, so all three stages run;
+   the planner runs on Opus, so expect a higher cost per run than the
+   single-agent rows.
+4. Chrome, by hand: copy mq's `demo/` to a scratch directory, install there,
+   set `Browser: chrome`, sign in to the demo in a testing Chrome profile,
+   run `/qa task: ...` interactively, adjudicate, read `/cost`. Write the
+   result as the CHANGELOG entry's Run: line.

@@ -5,6 +5,259 @@ reply lines.
 
 ## [Unreleased]
 
+Nothing below is measured yet. Before it is merged, run the lab cells in
+CLAUDE.md and one Chrome run by hand. The Run: lines cite mq runs where the
+same miss or false alarm happened.
+
+### Changed
+
+- No credentials. `## Test accounts`, `Credentials: env | mcp-secrets`,
+  the `printenv` reads and the credential guard are gone; `/qa` never types
+  a password or code into any login or identity-provider page. `## Auth`
+  takes `Method: manual` (default; also `form` or none given), `sso` or
+  `none`, with `Login route`, optional `Signed in when`, and for SSO
+  `SSO button` and `Identity provider`. The runner opens the login route
+  and waits up to 5 minutes (20-second polls outside the Budget) for the
+  user to sign in in its window or tab; for SSO it clicks the button and
+  may pass through the identity provider's origin only while signing in,
+  reading nothing there but the URL. It records `Account shown:` in the
+  plan. Not signed in: BLOCKED. Signed out mid-run: one more wait.
+  The planner writes `Sign in as:` (the role the criteria need) and its
+  line tells the user, and `/qa` shows that line before the browser
+  opens. The Playwright entry drops `--headless`, so the user can sign in.
+  Run: none - requested by the owner, because the right account differs
+  per ticket and one project signs in through SSO.
+- Sign-in safety, from a five-lens review with three-vote verification:
+  - The wait polls with `browser_evaluate` (a 20-second promise returning
+    `location.href`), never `browser_wait_for`: in @playwright/mcp 0.0.79
+    that tool saves a full page snapshot to `.playwright-mcp/`, and the
+    snapshot holds every input's value, so a poll while the user typed
+    would have written their real password to disk (checked in the
+    pinned coreBundle.js).
+  - An existing session must fit the plan's `Sign in as:`, or the runner
+    waits for the user to switch; the gate's "right account" is that fit.
+  - The one-site rule now holds for both browsers (Playwright now carries
+    the user's real SSO session), with the identity provider allowed only
+    during sign-in.
+  - The runner never types or looks for a password or one-time code
+    anywhere; a check that needs one is undecided.
+  - Signed out mid-run: one more wait, then a `Stopped:` line, in both
+    browsers. A Login route left as TODO now BLOCKs.
+  - `install.sh` always refreshes `context/CONTEXT.md.example` (it is only
+    a reference) and warns about a `--headless` left in an existing entry;
+    `/qa-init` no longer copies the example's shape, so an old template
+    cannot bring test accounts back.
+- `## Data states` and the empty-account check are parked: they needed a
+  sign-in as a second account. `message contradicts the state` stays a
+  no-spec break on the account the user signed in as.
+- `/qa-init` leaves a TODO only for what `/qa` cannot run without (the Base
+  URL, and the Login route when there is a sign-in), writes `- none` for
+  the optional sections, finds SSO in the code (OAuth/OIDC/SAML libraries,
+  the issuer origin, the SSO button), and falls back to `playwright` when
+  it cannot ask. Run: a headless `/qa-init` on mq's demo app on 2026-10-06
+  ($0.19, 22 s) told the user to fill two optional sections and to export
+  10 account variables.
+- `/qa` is three stages: `qa-planner` (Opus, no browser), then `qa-runner`
+  (Sonnet, browser), then `qa-checker` (Sonnet, no browser). The planner
+  takes over mode detection, re-check lookup, the output rotation, reading
+  the change and writing the plan. The runner walks the app, fits each
+  check's Steps to the real page (`Steps adapted:`), and runs the plan
+  within its `Budget:` line (25 + 8 calls per check, hard stop at 1.5
+  times that). It never changes an Expected, Source or Covers. A check the
+  real UI cannot do is `[~] cannot run as planned`, unless its criterion
+  says that control should exist: then it is a bug.
+  Run: none - requested by the user. mq's case writer sat in its own
+  context for the same reason: test design is reasoning work that should
+  not share a context with 90 browser calls. Its benefit was never measured
+  there (the lead's cost about $1.4 per run), so this needs the lab before
+  merge.
+- Acceptance criteria first. The planner numbers the input's criteria
+  AC-1.. (a list under Acceptance criteria/AC/Definition of done, or
+  Given/When/Then; in `feature:` the spec's rules; none: the main claim)
+  and gives each a check for what it states, plus one for its edge only
+  when the criterion's words, a spec or the old code fix the edge's result
+  (an unsourced edge would only end ambiguous); `checks per criterion: <n>`
+  asks for more, as many as have a source. Diff leads no criterion covers
+  fill the free slots, at least 3 when there are such leads, at most 12
+  checks in all. Every criterion gets a row, those over the cap too. A
+  criterion the browser cannot observe is `not testable` and not counted
+  as uncovered. In `feature:` the criteria are the spec's rules, cited by
+  file and section. The plan opens with an `## Acceptance criteria` table;
+  the checker fills each row's Result (passed, failed, undecided, not
+  testable, not covered) and the reply adds `, <c> criteria not covered`.
+  A re-check skips criteria extraction and keeps the old row; `explore:`
+  has no table. The runner reads the plan's `Diff:` line and the specs for
+  its own INC and Suspected-cause rules, and walks about 3 calls per
+  planned check. A criterion no hunk
+  implements is still tested, since a missing implementation is invisible
+  in a diff.
+  Run: none - requested by the user for Jira tickets. mq evidence for the
+  coverage idea: a 2026-09-05 plan read a search spec with eight rules and
+  left its grammar untested (qa-case-writer-rationale.md:36-46), and
+  e1-task 001 missed D10, whose only record was a skip at the cap
+  (CHANGELOG.md:336-345).
+- On a branch with everything committed, the change is the whole branch
+  since it left the default branch (`git merge-base`), not the last 8
+  commits.
+- `/qa` was two stages. `qa-runner` plans, drives the browser and files
+  candidates. Then `qa-checker`, a fresh context with no browser, re-reads
+  every finding against the source it cites, removes the unsupported ones,
+  demotes every `[x]` without a `PASS: <action> -> <value>` line, and writes
+  the verdict. Removed findings go to `qa-output/latest/removed.md` with the
+  reason, so the checker's own misses can be adjudicated. The runner now
+  replies `QA: RAN ...`; the user still sees PASS, FAIL or BLOCKED. The plan
+  header records `Input:`, `Diff:` and `Re-check of:` so the checker reads
+  the same change and task text. Each finding records
+  `Reproduced: 2/2 - <value> / <value>`, and the checker removes one whose
+  line is missing or whose values do not match its Actual.
+  Run: lab e0-lite-heldout-bulk 003 filed a false alarm on an ambiguous
+  task sentence that a reader of the source catches. A plain Claude session
+  matched lite's audit recall (11/15), so the single stage had not shown it
+  beats a bare prompt. The startup-studio `/lab -> /lab/` false green in mq
+  was caught only by a recorded pass value.
+- Honest verdict. A failed sign-in, an unreadable credential, or a run where
+  no check reached `[x]` or `[!]` ends `QA: BLOCKED`, never `QA: PASS`. Any
+  `[~]` adds `, <u> undecided` to the line. Before, every `[~]` with 0 bugs
+  replied PASS.
+  Run: mq commands-rationale.md:428-438 - a plan with a budget-blocked case
+  wrote PASS.
+- Safe by default covers third-party writes on any host: a submit to a
+  third-party service (form service, CRM, webhook, mail or payment
+  provider) needs `Remote writes:`. The app's own API is not a third party,
+  on another port or subdomain too. A write that happened is never repeated
+  for the second reproduction. Data reset runs only on a local host, or when
+  Remote writes lists it.
+  Run: mq CHANGELOG.md:1784-1812 (2026-09-21) - cases on a client site
+  posted real leads to its form service.
+- Credentials: an unset, empty or refused variable stops the run with
+  BLOCKED. The agent never looks for the value elsewhere, never types a
+  variable name, and never falls back from mcp-secrets to printenv.
+  `/qa-init` no longer asks for shell variables under mcp-secrets or with
+  `Method: none`.
+  Run: mq bench row 001 (CHANGELOG.md:3934-3942) - a tester found the
+  password in the home directory. mq qa-manual-tester-rationale.md:308-319 -
+  a tester whose read was refused routed around it.
+- Chrome is held to one site and leaves the session alone. It refuses to
+  run unless exactly one Chrome browser is connected to the extension. It
+  navigates only on the Base URL's origin. Any click, Enter or back that can
+  navigate ends its batch and is followed by a `location.origin` read. When
+  it left, or the site permission refuses that read, it goes back and marks
+  the check. It works in one tab it creates and closes on every exit, reads
+  then closes a same-origin tab the app opened, passes its tabId on every
+  call, uses no keyboard shortcuts, and never types a password, signs out,
+  switches account, clears or reads cookies and storage, or changes account
+  settings. Checks that need a fresh profile are `[~]`. Only a listed set
+  of tools is used, and javascript_tool reads DOM text and `location` only. Logs are cleared before each key action. `form_input`
+  lengths are read back. Any stop once the plan is written (a dialog, the
+  Base URL refused by the site permission, the session signed out, Chrome
+  gone) keeps the findings so far, marks the rest `[~]`, and adds
+  `stopped: <what to do>` to the reply, BLOCKED included. `Driver: claude-in-chrome` is
+  read as chrome, and any other unknown Browser value is BLOCKED.
+  `/qa-init` and the README say how to set up a testing profile and limit
+  the extension to the one site.
+  Run: none - the lab cannot drive Chrome. The rules come from mq's
+  qa-tester-driver-chrome.md and qa-preflight-chrome.md and from the
+  extension's tool schemas. mq never finished a Chrome run either.
+- The wording trimmed in the browser-choice change is restored: the Input
+  line, the priorities clause, the examples, "the pre-change code is the
+  oracle", "or a short wait", and "the path relative as written". Size
+  limits are now 9KB for qa-planner, 17KB for qa-runner, 5KB for
+  qa-checker, 4KB for qa-init, and 1KB for qa.md.
+
+### Added
+
+- Look first, ported from mq's survey phase. In `task:` and `feature:`
+  the runner runs the data reset if needed, signs in, and walks the
+  affected flows once before planning (at most 3 flows and 25 browser calls
+  besides the sign-in, counted in the 90; no writes). It records their
+  shape as `Facts:` in the plan header, never as an Expected; the checker
+  does not treat Facts as evidence. On a view change inside the page (in
+  `explore:` too) it reads focus once the view shows, and compares
+  `performance.timeOrigin` to tell it from a full page load. Under
+  Playwright it takes one screenshot per flow at 800px wide after a fresh
+  navigation. A break seen there becomes a planned check and is reproduced
+  like any other.
+  Run: mq e1-subtle 003-009 - the survey's focus read found "focus falls to
+  <body> after Next" in 7 of 7 runs, adjudicated true-unseeded. Of these
+  real unplanted bugs lite found only the footer Save (freeze doc, outcome
+  item 1), and the plain session's 4 runs (e3-ablation-subtle 001-003,
+  e3-ablation-clean 001) found none.
+- No-spec breaks: `Source: crash`, `focus lost`, `rendering` and
+  `message contradicts the state` need no spec. The checker accepts each
+  only with its own evidence, and opens a rendering finding's image itself.
+  All are S3 unless they block a flow, filed only on a view the change or
+  the area touches, at most one per kind per run. Focus lost is only a view change
+  inside the page with focus on BODY or HTML. Rendering needs two images
+  from fresh loads, and an ellipsis or the image's own edge is not a cut.
+  Run: rendering - "search placeholder clipped mid-word" at 768-900px in
+  a1-p65-track-a 001 and e1-subtle 001, 002 and 006, true-unseeded, from
+  the runs' own screenshots; lite and the plain session never found it. Leaked internals (`undefined`, `NaN`) were left out: no mq
+  run recorded one.
+- `## Data states` in CONTEXT.md: an account kept empty. With Playwright,
+  one read-only check beyond the 6/8 cap, with about 10 calls kept for it,
+  signs out, signs in as that account (same Credentials mode) and quotes
+  what a new user is told. Expected: the message makes no claim the screen
+  disproves. Any failure to read or sign in as that account makes that
+  check alone `[~]`.
+  Run: "empty account told to clear filters it never set" in e0-clean-run
+  002 and e1-subtle 001, 002, 003 and 009, true-unseeded; lite missed it in
+  all 6 audits. An unset variable for it skips that check only.
+- Breadth, from mq misses that lite and a plain session also had:
+  - `feature:` takes the create/edit form of the area's records, at its
+    input bounds, as a lead. Run: D12, missed by lite 3/3 and by the
+    plain session 3/3; mq's hunt found it in e1-subtle 007-009.
+  - Back/reload checks reach both states through the UI, make every read
+    value differ, and use the browser's back. Run: D13 went from 0/3 to 6/6
+    in mq after this rule. e3-lite-subtle 003 missed it.
+  - A test edit that asserts less is a lead, not noise. Run: mq
+    CHANGELOG.md:3959-3975 - a real project's test was loosened to hide a
+    bug.
+  - Long values are one past the limit or 500 characters, generated in
+    code. Run: mq WALKTHROUGH.md:348 - a tester died typing 5,000
+    characters.
+- Plan header: `Input:`, `Browser:` and `Not covered:` lines.
+  Run: mq qa-case-writer-rationale.md:140-148 - a PASS covered half a
+  feature.
+- `/qa task: re-check TC-02` re-runs one finding from the last run that
+  finished, as the only check under its old id, with the original task
+  text and diff carried over. It also finds findings the checker removed.
+  Before, the rotation moved it away before it was read. Output rotates only
+  when `qa-output/latest/findings.md` exists, so a run that stopped early
+  no longer pushes the last real run out of `qa-output/previous/`.
+- A failing pre-existing test from `Checks:` is filed as an INC with the
+  test as its source, unless the task or a spec changes what it asserts (a
+  stale test). An incidental crash the user sees (a blank page, an error
+  screen, an action that does nothing), with an uncaught error or a 5xx from
+  the app's origin as evidence, is its own source; evidence only from the
+  user's Chrome profile is not enough.
+- `/qa` runs both agents in the foreground and waits for each line.
+- `Checks:` failures that every test shares are the environment, and do
+  not become a finding. Run: mq qa-scout-select.md:295-329 (a Node/jsdom
+  break).
+- Browser choice. On its first run `/qa-init` asks for `playwright`
+  (default) or `chrome` (Claude in Chrome) and writes `Browser:` under
+  `## App` in CONTEXT.md.
+  Run: none - requested by the user.
+
+### Fixed
+
+- `/qa <text>` with no mode word now runs as `task:` whenever the text
+  describes a change or a ticket, committed or not. Before, the rule only
+  chose `task:` for uncommitted changes, so `/qa PROJ-123 ...` after a
+  commit had no stated mode. The README leads with plain `/qa` and has a
+  section on running it after a Jira ticket, small or big.
+- `install.sh` and `/qa-init` add a newline before appending to a
+  `.gitignore` that lacks one. Before, `node_modules` became
+  `node_modulesqa-output/`, un-ignoring both. `/qa-init` also ignores
+  `.playwright-mcp/`.
+- The BLOCKED line for an app that is down names `qa-output/latest/app.log`.
+- Text that still said every action goes through Playwright.
+- README "Measured": the columns are labelled with the versions they
+  measured. False alarms are restated as 1/15 vs 1/11 over all clean runs.
+  The latest pipeline's audit (15/15) and the plain-session result are
+  shown. "2-11 repeats" is corrected to 1-11.
+- CHANGELOG [0.1.0] no longer says `/qa` works "with no subagents".
+
 ## [0.1.0] - 2026-10-04
 
 ### Added
@@ -14,9 +267,8 @@ reply lines.
   - `feature:` plans from the spec;
   - `explore:` runs from a charter.
 
-  It works in one session with no subagents, through the Playwright MCP
-  server, and writes `qa-output/latest/test-plan.md` and a paste-ready
-  `findings.md`.
+  It works through the Playwright MCP server, and writes
+  `qa-output/latest/test-plan.md` and a paste-ready `findings.md`.
 - `/qa-init` drafts or checks `context/CONTEXT.md` from the repo.
 - `install.sh` copies the commands and registers the Playwright MCP server
   in the project's `.mcp.json`, creating it or adding the entry with jq.
