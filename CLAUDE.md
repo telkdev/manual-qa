@@ -18,7 +18,7 @@ rebuild the old pipeline here.
 ## Rules
 
 - **Small is the feature.** `agents/qa-planner.md` stays under 9KB,
-  `agents/qa-runner.md` under 16KB, `agents/qa-checker.md` under 5KB,
+  `agents/qa-runner.md` under 17KB, `agents/qa-checker.md` under 5KB,
   `commands/qa.md` under 1KB and
   `qa-init.md` under 4KB (1KB = 1,000 bytes; check with `wc -c`). No
   scripts, no state kept between runs beyond `qa-output/previous/`, no
@@ -60,7 +60,12 @@ rebuild the old pipeline here.
   tools `## Chrome` in qa-runner lists. The lab cannot drive Chrome
   (`claude -p` has no signed-in Chrome): test it by hand, see below. Do not
   add a third browser.
-- **Credentials by name only.** Never write a credential value anywhere.
+- **No credentials.** The user signs in by hand (`Method: manual`) or
+  through SSO (`Method: sso`); `/qa` never types a password or code into a
+  login or identity-provider page, keeps no credential, and passes through
+  the identity provider's origin only while signing in. Test accounts in
+  env variables were removed on purpose: the right account differs per
+  ticket. Do not bring them back without the owner.
 - **Paths and style.** Every path in a reply or output starts with
   `qa-output/`. Markdown only, no emojis. Never `$1`, `$2`... in a command
   file - Claude Code substitutes them; use `$ARGUMENTS`.
@@ -82,7 +87,11 @@ rebuild the old pipeline here.
    sh scripts/bench.sh report
    ```
    Adjudicate every finding by hand: the regex signatures misattribute both
-   ways. The bench stages every file in `agents/`, so all three stages run;
+   ways. Nobody can sign in by hand in a lab run, so the bench must start
+   the Playwright server with `--storage-state <file>` holding a demo
+   session it made through the demo's API; the runner then finds itself
+   signed in. Until mq's `scripts/bench.sh` does that, lab runs on an app
+   with a login BLOCK at sign-in. The bench stages every file in `agents/`, so all three stages run;
    the planner runs on Opus, so expect a higher cost per run than the
    single-agent rows.
 4. Chrome, by hand: copy mq's `demo/` to a scratch directory, install there,

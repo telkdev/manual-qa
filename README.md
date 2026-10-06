@@ -3,7 +3,7 @@
 Manual QA for web apps, done by Claude Code in a real browser: the
 [Playwright MCP server](https://github.com/microsoft/playwright-mcp) by
 default, or [Claude in Chrome](https://claude.com/chrome). It comes as two
-slash commands and three subagents, about 33KB of prompt in all, with no
+slash commands and three subagents, about 35KB of prompt in all, with no
 scripts or dependencies.
 
 ```
@@ -61,9 +61,8 @@ manual-qa version and a plain Claude session found none of them:
 - rendering: text or a control cut off mid-word, overlapped or unreadable
   in a screenshot at 800px wide, seen in two fresh loads (Playwright only;
   an ellipsis is not a cut);
-- a message the screen itself proves false, such as an empty account told
-  to "clear the filters" it never set. Declare an empty account under
-  `## Data states` and one check signs in as it.
+- a message the screen itself proves false, such as an empty list told
+  to "clear the filters" nobody set.
 
 These are filed only on views the change or the area touches, at most one
 of each kind per run. A long-standing one you accept goes under
@@ -205,7 +204,7 @@ in CONTEXT.md. To switch later, edit that line.
 | | `playwright` (default) | `chrome` |
 | --- | --- | --- |
 | browser | a fresh, isolated profile every session | your real Chrome, through the extension |
-| sign-in | types the test accounts from CONTEXT.md | uses the session already signed in; never types a password |
+| sign-in | you sign in in its window, once per Claude Code session | uses the session already signed in, or you sign in in its tab |
 | your cookies | never seen | used, never read, cleared or changed |
 | measured in the lab | yes | no - the lab cannot drive Chrome |
 
@@ -215,40 +214,38 @@ Pinned to `@playwright/mcp@0.0.79`, the version these commands were
 measured with. The entry the installer writes is:
 
 ```json
-"playwright": { "command": "npx", "args": ["@playwright/mcp@0.0.79", "--headless", "--isolated"] }
+"playwright": { "command": "npx", "args": ["@playwright/mcp@0.0.79", "--isolated"] }
 ```
 
-`--isolated` gives every session a fresh browser profile, so no cookies
-leak between runs. If something is wrong, `/qa` says so in its one
+`--isolated` keeps the browser profile in memory for one Claude Code
+session: `/qa` runs in that session share its sign-in and cookies, and a
+new session starts clean. The window is visible, because you sign in there
+yourself (see "Signing in" below). If something is wrong, `/qa` says so in its one
 line before it does anything else, for example when the server is missing.
 
 | situation | change |
 | --- | --- |
-| you want to watch it | remove `--headless` |
+| the app has no sign-in (`Method: none`) and you do not want the window | add `"--headless"` |
 | the server reports a missing browser | run what its message says (e.g. `npx @playwright/mcp@0.0.79 install-browser chrome-for-testing`), or add `"--browser", "chromium"` (what the lab used) |
 | a container with a browser you cannot download | add `"--executable-path", "/path/to/chrome"` |
-| credentials must never reach the model | add `"--secrets", "/path/outside/the/repo/qa.env"` and declare `Credentials: mcp-secrets` in CONTEXT.md |
 | a URL the browser must never request (production) | add `"--blocked-origins", "https://prod.example.com"` - a guard against mistakes, not a security boundary |
-
-Without `--secrets`, `/qa` reads each account variable once with
-`printenv` and uses it only in the login form. An unset or unreadable
-variable stops the run; it never goes looking for the value elsewhere, and
-never writes a credential to a file or a reply.
 
 ### Claude in Chrome
 
 `/qa` drives your real Chrome, so it is held tighter than Playwright:
 - **One site.** It navigates only to the Base URL's origin (scheme, host
   and port), `explore:` included. After any click, Enter or back that can
-  navigate, it checks where it landed before doing anything else. If a link or redirect
-  took it elsewhere, it goes straight back and that check is undecided. The
-  extension's site permission (step 2 below) is what stops another site
-  from loading at all.
+  navigate, it checks where it landed before doing anything else. If a
+  link or redirect took it elsewhere, it goes straight back and that check
+  is undecided. The one exception is your identity provider while signing
+  in with SSO. The extension's site permission (step 2 below) stops it
+  acting on any other site, but pages still load: do not add your identity
+  provider there; you answer anything it asks.
 - **Your session and cookies are left alone.** It never types a password,
   signs out, switches account, clears cookies or storage, or changes
   account settings. Its page reads never touch `document.cookie` or
   storage. A check that needs a signed-out, first-visit or second-account
-  state is skipped with `needs a fresh profile: Browser: playwright`.
+  state is skipped with `needs a fresh profile`.
 - **One tab, one profile.** It opens its own tab, uses only that one, and
   closes it on every exit. A tab the app opens during a check is closed
   again. It will not start unless the extension is connected in exactly one
@@ -269,16 +266,62 @@ Set it up once:
    dialog opens, the run keeps what it found so far and the reply tells you
    to dismiss the dialog.
 
+## Signing in
+
+`/qa` never types a password, a one-time code or anything into a login
+page, and keeps no credentials: you sign in yourself, as whichever account
+the ticket needs. Before the browser opens, `/qa` tells you which, from the
+ticket ("sign in as an admin when the browser opens"). `## Auth` in
+CONTEXT.md says how:
+
+- **`Method: manual`** (the default). `/qa` opens the login page and waits
+  up to 5 minutes while you sign in in its browser window (Chrome: its
+  tab). While it waits it reads only the page address: it takes no page
+  snapshot that could hold what you type. Already signed in, it goes
+  straight on. A Playwright session lasts
+  until you close Claude Code, so you sign in once, not every run.
+- **`Method: sso`**. The same, but `/qa` clicks the SSO button for you. The
+  browser may pass through your identity provider while signing in, and
+  only then. `/qa` reads nothing there but the address and touches nothing.
+  If your provider session is still live, it comes straight back; if not,
+  you sign in at the provider. Declare:
+
+  ```
+  ## Auth
+  - Method: sso
+  - Login route: /login
+  - SSO button: Sign in with Okta
+  - Identity provider: https://company.okta.com
+  - Signed in when: Sign out
+  ```
+
+  `SSO button` is the label of the control that starts it; leave it out if
+  the login route redirects by itself. `Identity provider` is the origin
+  your login goes through. `Signed in when` is optional: a text only
+  signed-in pages show. With Chrome and a provider session in your testing
+  profile, SSO often needs nothing from you.
+- **`Method: none`**. No sign-in.
+
+Not signed in after 5 minutes, the run stops with `QA: BLOCKED` and says
+why. If you get signed out mid-run, it waits once more, then goes on. Checks
+that need a second account, a signed-out state or a first visit are left
+undecided: sign out in `/qa`'s browser window (or switch the account in
+your Chrome profile) and run `/qa` again as that account. If you are already
+signed in as an account that plainly does not fit the ticket's role, `/qa`
+waits for you to switch.
+
 ## context/CONTEXT.md
 
-`/qa-init` drafts it from your repo and marks what it cannot ground as
-`TODO:`. It holds:
+`/qa-init` drafts it from your repo. On a first run it leaves a `TODO:` only
+for what `/qa` cannot run without - the base URL, and the login route when
+the app has a sign-in - and writes `none` for every optional section. It
+holds:
 - base URL, browser and start command;
 - an optional `Checks:` command (lint, types, unit tests), run once before
   the browser;
 - the spec documents;
-- the login route and test accounts, as env var NAMES, and optionally an
-  account kept empty (`## Data states`);
+- how you sign in: `manual`, `sso` (with the SSO button and the identity
+  provider, which it finds in your code) or `none` - never a credential;
 - a data-reset command, out-of-scope areas and known quirks.
 
 `/qa` reads those sections and ignores everything else, so a richer
@@ -296,9 +339,8 @@ line from mq is read as `Browser: chrome`.
 - **Report what it could not reproduce, or what is the environment.** Those
   are marked `[~]` with the reason. A false alarm costs more trust than a
   miss.
-- **Say PASS when nothing was tested.** A failed sign-in, a missing
-  credential or a run where no check passed or failed ends in
-  `QA: BLOCKED`.
+- **Say PASS when nothing was tested.** A sign-in that did not happen, or
+  a run where no check passed or failed, ends in `QA: BLOCKED`.
 
 ## Measured
 

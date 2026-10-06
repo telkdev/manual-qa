@@ -11,6 +11,52 @@ same miss or false alarm happened.
 
 ### Changed
 
+- No credentials. `## Test accounts`, `Credentials: env | mcp-secrets`,
+  the `printenv` reads and the credential guard are gone; `/qa` never types
+  a password or code into any login or identity-provider page. `## Auth`
+  takes `Method: manual` (default; also `form` or none given), `sso` or
+  `none`, with `Login route`, optional `Signed in when`, and for SSO
+  `SSO button` and `Identity provider`. The runner opens the login route
+  and waits up to 5 minutes (20-second polls outside the Budget) for the
+  user to sign in in its window or tab; for SSO it clicks the button and
+  may pass through the identity provider's origin only while signing in,
+  reading nothing there but the URL. It records `Account shown:` in the
+  plan. Not signed in: BLOCKED. Signed out mid-run: one more wait.
+  The planner writes `Sign in as:` (the role the criteria need) and its
+  line tells the user, and `/qa` shows that line before the browser
+  opens. The Playwright entry drops `--headless`, so the user can sign in.
+  Run: none - requested by the owner, because the right account differs
+  per ticket and one project signs in through SSO.
+- Sign-in safety, from a five-lens review with three-vote verification:
+  - The wait polls with `browser_evaluate` (a 20-second promise returning
+    `location.href`), never `browser_wait_for`: in @playwright/mcp 0.0.79
+    that tool saves a full page snapshot to `.playwright-mcp/`, and the
+    snapshot holds every input's value, so a poll while the user typed
+    would have written their real password to disk (checked in the
+    pinned coreBundle.js).
+  - An existing session must fit the plan's `Sign in as:`, or the runner
+    waits for the user to switch; the gate's "right account" is that fit.
+  - The one-site rule now holds for both browsers (Playwright now carries
+    the user's real SSO session), with the identity provider allowed only
+    during sign-in.
+  - The runner never types or looks for a password or one-time code
+    anywhere; a check that needs one is undecided.
+  - Signed out mid-run: one more wait, then a `Stopped:` line, in both
+    browsers. A Login route left as TODO now BLOCKs.
+  - `install.sh` always refreshes `context/CONTEXT.md.example` (it is only
+    a reference) and warns about a `--headless` left in an existing entry;
+    `/qa-init` no longer copies the example's shape, so an old template
+    cannot bring test accounts back.
+- `## Data states` and the empty-account check are parked: they needed a
+  sign-in as a second account. `message contradicts the state` stays a
+  no-spec break on the account the user signed in as.
+- `/qa-init` leaves a TODO only for what `/qa` cannot run without (the Base
+  URL, and the Login route when there is a sign-in), writes `- none` for
+  the optional sections, finds SSO in the code (OAuth/OIDC/SAML libraries,
+  the issuer origin, the SSO button), and falls back to `playwright` when
+  it cannot ask. Run: a headless `/qa-init` on mq's demo app on 2026-10-06
+  ($0.19, 22 s) told the user to fill two optional sections and to export
+  10 account variables.
 - `/qa` is three stages: `qa-planner` (Opus, no browser), then `qa-runner`
   (Sonnet, browser), then `qa-checker` (Sonnet, no browser). The planner
   takes over mode detection, re-check lookup, the output rotation, reading
@@ -115,7 +161,7 @@ same miss or false alarm happened.
 - The wording trimmed in the browser-choice change is restored: the Input
   line, the priorities clause, the examples, "the pre-change code is the
   oracle", "or a short wait", and "the path relative as written". Size
-  limits are now 9KB for qa-planner, 16KB for qa-runner, 5KB for
+  limits are now 9KB for qa-planner, 17KB for qa-runner, 5KB for
   qa-checker, 4KB for qa-init, and 1KB for qa.md.
 
 ### Added
