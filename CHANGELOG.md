@@ -327,6 +327,20 @@ same miss or false alarm happened.
 
 ### Fixed
 
+- An Expected the user edits in the plan now reaches the verdict. Only
+  the checker knew `Source: user`, and only in a parenthesis it did not
+  apply: the runner marked a user-added expectation `[~]` (it is not in
+  the criteria) and the checker removed it as unsourced. The runner now
+  treats `Source: user` as final, and the checker takes it from the
+  check's own `Source:` line in the plan - not from the finding, where the
+  runner had stamped it on AC-3 checks - and then checks only evidence and
+  quirks. An edit that contradicts the criterion it covers can still end
+  `[~]`. To fit the size limits, the runner drops one `Facts:` example and
+  a repeat of "never change Expected, Source or Covers"; the checker
+  shortens two explanations. Run: demo `/qa task:` runs, 2026-10-06 - a
+  user-added "input keeps focus after Add" went from removed to kept, and
+  a fake finding claiming `Source: user` against a plan `Source: AC-1` was
+  removed.
 - The checker left the criteria table's `Result` column empty on macOS:
   it filled it with GNU `sed -i`, which BSD sed rejects, and handed back
   its verdict without reading the error (a `Suspected cause:` it meant to
