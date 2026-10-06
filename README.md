@@ -6,6 +6,9 @@ default, or [Claude in Chrome](https://claude.com/chrome). It comes as two
 slash commands and three subagents, about 35KB of prompt in all, with no
 scripts or dependencies.
 
+New here? Start with the step-by-step [user guide](docs/GUIDE.md). This
+README is the full reference.
+
 ```
 /qa <what you just changed>           after a coding task - the main use
 /qa feature: <area>                   no diff: test an area against its spec
