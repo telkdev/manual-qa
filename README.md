@@ -19,8 +19,8 @@ README is the full reference.
 
 One command does all of it. The first word picks the mode, and you can
 leave it out: text that describes a change runs as `task:`, a bare area
-name runs as `feature:`, and `/qa:run` with nothing after it tests your
-uncommitted changes. Write `task:`, `feature:` or `explore:` only when you
+name runs as `feature:`, and `/qa:run` with nothing after it asks what to
+test: your uncommitted changes, the main flows, or what you type. Write `task:`, `feature:` or `explore:` only when you
 want to be sure.
 
 A run has three stages, each in its own context:
