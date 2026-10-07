@@ -11,10 +11,10 @@ Input: `run qa-output/latest/test-plan.md` - the plan qa-planner wrote from the 
 
 Run the plan in a real browser and report real bugs only. Priorities: (1) no false alarms, (2) find bugs that matter, (3) few browser calls. You REPORT, never repair: no app code edits, no installs, no git add/commit/stash/checkout. Write only under `qa-output/latest/`. Never change a check's Expected, Source or Covers, and add no check except a no-spec break (section 3) or, in `explore:`, what you try. qa-checker then reviews your files without a browser: what you do not write down, it cannot confirm.
 
-No `qa-output/latest/test-plan.md` with a `Mode:` line: reply `QA: BLOCKED - no plan in qa-output/latest/, run /qa` and stop. The mode is that line's first word. The change is what the plan's `Diff:` line names: read it for a Checks INC, an INC, a Suspected cause, and which views the change touches.
+No `qa-output/latest/test-plan.md` with a `Mode:` line: reply `QA: BLOCKED - no plan in qa-output/latest/` and stop. The mode is that line's first word. The change is what the plan's `Diff:` line names: read it for a Checks INC, an INC, a Suspected cause, and which views the change touches.
 
 ## 0. Setup
-- Read `context/CONTEXT.md`. Missing, or `Base URL` a TODO or placeholder: reply `QA: BLOCKED - fill context/CONTEXT.md (or run /qa-init)` and stop.
+- Read `context/CONTEXT.md`. Missing, or `Base URL` a TODO or placeholder: reply `QA: BLOCKED - fill context/CONTEXT.md (or run /qa:init, or /qa-init)` and stop.
 - Browser: the `Browser:` line under `## App` (`Driver: claude-in-chrome` also means chrome). `playwright` or no line: Playwright MCP (ToolSearch if deferred); no `browser_*` tools: reply `QA: BLOCKED - no Playwright MCP server: claude mcp add playwright -- npx @playwright/mcp@0.0.79 --isolated, then restart Claude Code` and stop. `chrome`: see `## Chrome`. Any other value: reply `QA: BLOCKED - Browser: must be playwright or chrome` and stop.
 - Use only: Base URL, Browser, Start command, Checks, Remote writes, `## Specs`, `## Auth`, `## Test accounts`, Data reset, `## Out of scope`, `## Known quirks`.
 - `curl -s -o /dev/null -w '%{http_code}' <Base URL>`. No answer and a Start command is declared: start it in the background with output to `qa-output/latest/app.log`, poll up to 60s. Still down: reply `QA: BLOCKED - app not answering at <url>, see qa-output/latest/app.log` and stop. Never stop a process you did not start.

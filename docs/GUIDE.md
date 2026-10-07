@@ -195,7 +195,8 @@ uncommitted changes and your specs. It writes up to 12 checks to
 `qa-output/latest/test-plan.md`. Each check has steps, an exact expected
 result, and where that expectation comes from.
 
-**Step 2: you review it.** `/qa:run` stops and asks **Run / Stop**. You can
+**Step 2: you review it.** `/qa:run` stops, lists the planned checks
+(`TC-01 <what is checked>`, one a line) and asks **Run / Stop**. You can
 open the plan first and edit it:
 
 - Change an `Expected:` line if the planner got it wrong. Your version
@@ -609,7 +610,7 @@ Notes:
 
 | You see | Fix |
 | --- | --- |
-| `fill context/CONTEXT.md (or run /qa:init)` | Run `/qa:init`, then set a real `Base URL` |
+| `fill context/CONTEXT.md (or run /qa:init, or /qa-init)` | No `context/CONTEXT.md` in this project, or no real `Base URL`. Open Claude Code in the app's own folder, run `/qa:init` (`/qa-init` with install.sh), then check the `Base URL` |
 | `say what to test: ...` | You picked **My uncommitted changes** with none. Describe the change, or use `feature:` or `explore:` |
 | `no Playwright MCP server: ...` | Run the `claude mcp add ...` command in the message, then restart Claude Code |
 | `app not answering at <url>` | Start the app, or set `Start command`. The app's output is in `qa-output/latest/app.log` |
