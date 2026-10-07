@@ -1,0 +1,8 @@
+{
+  "name": "qa",
+  "version": "0.1.0",
+  "description": "Manual QA in a real browser: /qa:run plans, runs and re-checks the checks in three stages; /qa:init drafts context/CONTEXT.md.",
+  "author": { "name": "telkdev" },
+  "repository": "https://github.com/telkdev/manual-qa",
+  "license": "MIT"
+}

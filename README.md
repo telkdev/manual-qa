@@ -10,16 +10,16 @@ New here? Start with the step-by-step [user guide](docs/GUIDE.md). This
 README is the full reference.
 
 ```
-/qa <what you just changed>           after a coding task - the main use
-/qa feature: <area>                   no diff: test an area against its spec
-/qa explore: <charter>                exploratory session, no upfront plan
-/qa task: re-check TC-02              re-run one finding from the last run
-/qa-init                              draft or check context/CONTEXT.md
+/qa:run <what you just changed>           after a coding task - the main use
+/qa:run feature: <area>                   no diff: test an area against its spec
+/qa:run explore: <charter>                exploratory session, no upfront plan
+/qa:run task: re-check TC-02              re-run one finding from the last run
+/qa:init                              draft or check context/CONTEXT.md
 ```
 
 One command does all of it. The first word picks the mode, and you can
 leave it out: text that describes a change runs as `task:`, a bare area
-name runs as `feature:`, and `/qa` with nothing after it tests your
+name runs as `feature:`, and `/qa:run` with nothing after it tests your
 uncommitted changes. Write `task:`, `feature:` or `explore:` only when you
 want to be sure.
 
@@ -32,7 +32,7 @@ A run has three stages, each in its own context:
    fixes the edge's result - and the free slots go to risky changes no
    criterion covers. Every check has an
    exact expected result and a source: the criterion, a spec, or the code
-   before the change. For `task:` and `feature:`, `/qa` then stops and asks
+   before the change. For `task:` and `feature:`, `/qa:run` then stops and asks
    Run / Stop, so you can read or edit `qa-output/latest/test-plan.md`
    first; an expected result you change takes `Source: user`. `explore:`,
    and a session that cannot ask (`claude -p`), run straight on.
@@ -89,9 +89,9 @@ number of undecided checks and of criteria not covered when there are any,
 and what to do when a Chrome run had to stop part-way. The previous run is kept in `qa-output/previous/`.
 Findings the checker took out are in `qa-output/latest/removed.md`.
 
-**`/qa` runs in its own contexts.** The command only starts the three
+**`/qa:run` runs in its own contexts.** The command only starts the three
 agents and prints the last one's line. The diff, the snapshots and up to
-120-180 browser calls stay in the agents' contexts, so you can run `/qa` at the end
+120-180 browser calls stay in the agents' contexts, so you can run `/qa:run` at the end
 of a long coding conversation:
 - it costs the same as in a fresh one, because nothing re-reads your
   conversation on every browser call;
@@ -100,7 +100,7 @@ of a long coding conversation:
   the runner and the checker on Sonnet.
 
 **Safe by default.** On a Base URL that is not
-`localhost`/`127.0.0.1`/`*.local`/`*.test`, `/qa` never:
+`localhost`/`127.0.0.1`/`*.local`/`*.test`, `/qa:run` never:
 - deletes or bulk-changes data it did not create, a data reset included;
 - pays, emails, publishes, invites or calls an external API that writes.
 
@@ -118,10 +118,10 @@ the one exception.
 
 ## After a Jira ticket
 
-Paste the ticket after `/qa`: its key, summary and acceptance criteria.
+Paste the ticket after `/qa:run`: its key, summary and acceptance criteria.
 
 ```
-/qa PROJ-123 Export the task list as CSV.
+/qa:run PROJ-123 Export the task list as CSV.
 Acceptance criteria:
 - The Export button downloads tasks.csv with the columns Title, Status, Due.
 - Filters on the list apply to the export.
@@ -171,7 +171,7 @@ what the ticket did not say.
 budget of 25 calls plus 8 per check. That covers about 4-9 criteria,
 depending on how many have an edge, with 3 slots kept for the diff. With
 more, the later criteria get 1 check each; beyond that their rows say
-`not covered` and the reply counts them, so run `/qa` again with just those
+`not covered` and the reply counts them, so run `/qa:run` again with just those
 criteria. Over about 600 changed lines, the
 planner reads in full only the files the criteria name or imply, and lists
 the rest as `not read: N files`.
@@ -182,35 +182,74 @@ more than two.
 
 ## Install
 
+Two ways, the same five files either way. Pick by the machine:
+
+| | Your own PC: the plugin | A locked-down PC: `install.sh` |
+| --- | --- | --- |
+| commands | `/qa:run`, `/qa:init` | `/qa`, `/qa-init` |
+| installed | once, for every project | into each project (or `--global`) |
+| update | `git pull`, restart | `git pull`, run the script again |
+| needs | plugins and a local marketplace allowed | `sh` only |
+
+Neither runs code of its own: the plugin and the copied files are markdown
+prompts and JSON. What runs is the browser you pick: Playwright is
+`npx @playwright/mcp@0.0.79` (Node, a package from npm, a browser download
+on first use); `Browser: chrome` needs only the Claude in Chrome extension.
+On a locked-down PC, ask IT about that, not about manual-qa.
+
+### Your own PC: the plugin
+
+manual-qa is a Claude Code plugin named `qa`, and this repository is its
+own marketplace, so a local clone is all you need:
+
 ```
-git clone https://github.com/telkdev/manual-qa
-sh manual-qa/install.sh /path/to/your/project
+git clone https://github.com/telkdev/manual-qa ~/manual-qa
+claude plugin marketplace add ~/manual-qa
+claude plugin install qa@manual-qa
+claude mcp add --scope user playwright -- npx @playwright/mcp@0.0.79 --isolated
 ```
 
-The installer:
-- copies the two commands into `.claude/commands/` and the `qa-planner`,
-  `qa-runner` and `qa-checker` agents into `.claude/agents/`;
-- adds a 2KB `context/CONTEXT.md.example`;
-- adds `qa-output/` and `.playwright-mcp/` to `.gitignore`;
-- registers the Playwright MCP server in the project's `.mcp.json`,
-  creating the file or adding the entry beside your other servers.
+Restart Claude Code. Every project now has `/qa:run`, `/qa:init` and the
+`qa-planner`, `qa-runner` and `qa-checker` agents. The last line registers
+the browser once for all projects; skip it for `Browser: chrome`, or if
+`claude mcp list` already shows `playwright`. Nothing is copied into a
+project: its first `/qa:init` writes `context/CONTEXT.md` and adds
+`qa-output/` and `.playwright-mcp/` to its `.gitignore`.
+`CONTEXT.md.example` in this repository has every option.
 
-Open Claude Code in the project, approve the `playwright` server when it
-asks, and run `/qa-init`.
+The plugin is read from the clone, so `git pull` and a restart update it.
+To have it in some projects only, install with `--scope local` (just you)
+or `--scope project` (offered to the team through `.claude/settings.json`;
+they need the marketplace too) from inside each project.
+
+### A locked-down PC: `install.sh`
+
+No plugin or marketplace settings, nothing fetched but the clone, and you
+can read every file before it is copied:
+
+```
+git clone https://github.com/telkdev/manual-qa ~/manual-qa
+sh ~/manual-qa/install.sh /path/to/your/project
+```
+
+It copies the commands as `/qa` and `/qa-init` into the project's
+`.claude/commands/` and the agents into `.claude/agents/`, adds
+`context/CONTEXT.md.example` and the two `.gitignore` lines, and registers
+Playwright in the project's `.mcp.json` (with `Browser: chrome`, delete that
+entry or decline the server when Claude Code asks, and `npx` never runs).
+`sh install.sh --global` copies into `~/.claude/` instead and writes no
+`.mcp.json`; it prints the `claude mcp add` line to run if you want
+Playwright. To update: `git pull`, then the same command again; your
+`context/CONTEXT.md` is never touched. To pin a version IT reviewed,
+`git checkout` a tag or commit before running it.
 
 If the project still has the older five-agent qa pipeline, which used the
-same `/qa` and `/qa-init` names, the installer replaces those two files. It
-then prints the one command that removes the rest of that pipeline; it
-deletes nothing itself. Check `~/.claude/` too: a global copy of the old
-pipeline would still offer its other commands everywhere.
-
-`sh install.sh --global` installs into `~/.claude/` instead, and prints the
-one `claude mcp add --scope user ...` line that registers the browser for
-every project. Copying `commands/*.md` and `agents/*.md` by hand works too.
+same `/qa` and `/qa-init` names, the installer replaces those two files and
+prints the command that removes the rest; it deletes nothing itself.
 
 ## Choosing the browser
 
-The first `/qa-init` asks which browser to use and writes it as `Browser:`
+The first `/qa:init` asks which browser to use and writes it as `Browser:`
 in CONTEXT.md. To switch later, edit that line.
 
 | | `playwright` (default) | `chrome` |
@@ -223,16 +262,16 @@ in CONTEXT.md. To switch later, edit that line.
 ### Playwright MCP
 
 Pinned to `@playwright/mcp@0.0.79`, the version these commands were
-measured with. The entry the installer writes is:
+measured with. The `claude mcp add` line above writes this entry (`install.sh` writes the same into `.mcp.json`):
 
 ```json
 "playwright": { "command": "npx", "args": ["@playwright/mcp@0.0.79", "--isolated"] }
 ```
 
 `--isolated` keeps the browser profile in memory for one Claude Code
-session: `/qa` runs in that session share its sign-in and cookies, and a
+session: `/qa:run` runs in that session share its sign-in and cookies, and a
 new session starts clean. The window is visible, because you sign in there
-yourself (see "Signing in" below). If something is wrong, `/qa` says so in its one
+yourself (see "Signing in" below). If something is wrong, `/qa:run` says so in its one
 line before it does anything else, for example when the server is missing.
 
 | situation | change |
@@ -244,7 +283,7 @@ line before it does anything else, for example when the server is missing.
 
 ### Claude in Chrome
 
-`/qa` drives your real Chrome, so it is held tighter than Playwright:
+`/qa:run` drives your real Chrome, so it is held tighter than Playwright:
 - **One site**, as with Playwright: it navigates only to the Base URL's
   origin (scheme, host and port), `explore:` included. After any click, Enter or back that can
   navigate, it checks where it landed before doing anything else. If a
@@ -274,29 +313,29 @@ Set it up once:
 2. In the extension's site permissions, allow only your app's site. This is
    the hard limit; the rule in the agent is the second one.
 3. Keep the extension connected in that profile only.
-4. Stay at the screen while `/qa` runs. If a native `alert`/`confirm`
+4. Stay at the screen while `/qa:run` runs. If a native `alert`/`confirm`
    dialog opens, the run keeps what it found so far and the reply tells you
    to dismiss the dialog.
 
 ## Signing in
 
-The first `/qa-init` asks how you sign in, as a choice: by hand, through
-SSO, or with a test account from env variables. `/qa` never types a real
+The first `/qa:init` asks how you sign in, as a choice: by hand, through
+SSO, or with a test account from env variables. `/qa:run` never types a real
 password or one-time code other than the test account you named, and
 CONTEXT.md holds variable names, never values. When you sign in yourself,
-`/qa` tells you which account before the browser opens, from the ticket
+`/qa:run` tells you which account before the browser opens, from the ticket
 ("sign in as an admin when the browser opens"). `## Auth` in CONTEXT.md
 says how:
 
-- **`Method: manual`** (the default). `/qa` opens the app. If you are not
+- **`Method: manual`** (the default). `/qa:run` opens the app. If you are not
   signed in, it goes to the login page and waits up to 5 minutes while you
   sign in in its browser window (Chrome: its tab). While it waits it reads
   only the page address: it takes no page snapshot that could hold what you
   type. A Playwright session lasts until you close Claude Code, so you sign
   in once, not every run.
-- **`Method: sso`**. The same, but `/qa` clicks the SSO button for you. Your
+- **`Method: sso`**. The same, but `/qa:run` clicks the SSO button for you. Your
   identity provider, and any page it sends you on to (an MFA prompt, a
-  federated provider), is part of the sign-in: `/qa` clicks and types nothing there,
+  federated provider), is part of the sign-in: `/qa:run` clicks and types nothing there,
   never navigates away from it, and after the first page reads only the
   address. If your provider session is still live, it comes straight back;
   if not, you sign in at the provider. For example:
@@ -316,12 +355,12 @@ says how:
   redirects by itself. `Identity provider` is the origin your login goes
   through. `Signed in when` is a text signed-in pages show without
   opening a menu, like your name in the header (a "Sign out" inside a
-  closed user menu is not on the page). Without it, `/qa` counts you as
+  closed user menu is not on the page). Without it, `/qa:run` counts you as
   signed in when the page shows no login form, sign-in link or SSO
   button. With Chrome and a provider session in
   your testing profile, SSO often needs nothing from you.
 - **`Method: env`** (Playwright only; with Chrome it works as manual).
-  `/qa` signs in by itself: it fills the login form once with the test
+  `/qa:run` signs in by itself: it fills the login form once with the test
   account under `## Test accounts` that fits the ticket's role (else the
   first), and needs no window, so `--headless` is fine. For example:
 
@@ -337,11 +376,11 @@ says how:
   ```
 
   Set the values under `"env"` in `.claude/settings.local.json` (not
-  committed), then restart Claude Code. With `Credentials: env`, `/qa`
+  committed), then restart Claude Code. With `Credentials: env`, `/qa:run`
   reads each with `printenv`, so the value passes through the model;
   with `Credentials: mcp-secrets`, start the Playwright server with
   `--secrets <file>` holding the same names, and the values never reach
-  the model. An unset variable stops the run with `QA: BLOCKED`; `/qa`
+  the model. An unset variable stops the run with `QA: BLOCKED`; `/qa:run`
   never looks for a value anywhere else. Use test accounts only. A
   `Method: form` with a `## Test accounts` section, as older files and
   mq's demo have, is read as `env`.
@@ -349,17 +388,17 @@ says how:
 
 Not signed in after 5 minutes, the run stops with `QA: BLOCKED` and says
 why. If you are signed in as an account that plainly does not fit the
-ticket's role, `/qa` waits for you to switch. If you get signed out mid-run,
+ticket's role, `/qa:run` waits for you to switch. If you get signed out mid-run,
 it waits once more; still signed out, it stops, keeps what it found, and
 tells you to sign in again. Checks that need a second account are left
-undecided: run `/qa` again with a ticket that names that account, and
+undecided: run `/qa:run` again with a ticket that names that account, and
 switch to it when asked. Checks that need a signed-out state or a first
 visit stay undecided.
 
 ## context/CONTEXT.md
 
-`/qa-init` drafts it from your repo. On a first run it leaves a `TODO:` only
-for the base URL, which `/qa` cannot run without, and writes `none` for
+`/qa:init` drafts it from your repo. On a first run it leaves a `TODO:` only
+for the base URL, which `/qa:run` cannot run without, and writes `none` for
 every optional section. It
 holds:
 - base URL, browser and start command;
@@ -371,7 +410,7 @@ holds:
   `## Test accounts`, never values) or `none`;
 - a data-reset command, out-of-scope areas and known quirks.
 
-`/qa` reads those sections and ignores everything else, so a richer
+`/qa:run` reads those sections and ignores everything else, so a richer
 CONTEXT.md from another tool works as is. A `Driver: claude-in-chrome`
 line from mq is read as `Browser: chrome`.
 
