@@ -34,6 +34,13 @@ where the same miss or false alarm happened.
   bench needs `run.md` staged as `qa.md` (CLAUDE.md, How to test). No
   prompt changed but the agent-missing reply and `/qa:init`'s `next:` line.
   Run: none yet - a first `/qa:run` through the plugin is pending.
+- Plugin version 0.2.0. Installs are cached copies (under
+  `~/.claude/plugins/cache/`), not the clone: README, GUIDE and CLAUDE.md
+  said `git pull` and a restart update the plugin, which is wrong; they now
+  give `claude plugin marketplace update` and `claude plugin update`, and
+  CLAUDE.md asks for a version bump with every prompt change. Run: the
+  owner's rod-radar run, 2026-10-07 - after three merges, the session
+  still ran the 0.1.0 copy, with no check list or plan link.
 - Block messages name both command forms: `fill context/CONTEXT.md (or
   run /qa:init, or /qa-init)`; `say what to test:` and the runner's
   `no plan in qa-output/latest/` name no command. Run: the owner ran

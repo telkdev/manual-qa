@@ -188,7 +188,7 @@ Two ways, the same five files either way. Pick by the machine:
 | --- | --- | --- |
 | commands | `/qa:run`, `/qa:init` | `/qa`, `/qa-init` |
 | installed | once, for every project | into each project (or `--global`) |
-| update | `git pull`, restart | `git pull`, run the script again |
+| update | `git pull`, `claude plugin update`, restart | `git pull`, run the script again |
 | needs | plugins and a local marketplace allowed | `sh` only |
 
 Neither runs code of its own: the plugin and the copied files are markdown
@@ -217,7 +217,11 @@ project: its first `/qa:init` writes `context/CONTEXT.md` and adds
 `qa-output/` and `.playwright-mcp/` to its `.gitignore`.
 `CONTEXT.md.example` in this repository has every option.
 
-The plugin is read from the clone, so `git pull` and a restart update it.
+Claude Code installs a copy of the plugin, not the clone itself. To
+update: `git pull` in the clone, then
+`claude plugin marketplace update manual-qa` and
+`claude plugin update qa@manual-qa`, and restart Claude Code. The update
+only happens when `version` in `.claude-plugin/plugin.json` went up.
 To have it in some projects only, install with `--scope local` (just you)
 or `--scope project` (offered to the team through `.claude/settings.json`;
 they need the marketplace too) from inside each project.

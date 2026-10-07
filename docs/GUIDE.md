@@ -101,7 +101,20 @@ writes `context/CONTEXT.md` and adds `qa-output/` and `.playwright-mcp/` to
 
 **A new project?** Nothing to install. Run `/qa:init` there.
 
-**Upgrading?** `git pull` in `~/manual-qa`, then restart Claude Code.
+**Upgrading?** Claude Code runs its own copy of the plugin, so a
+`git pull` alone changes nothing. Run all three, then restart Claude Code:
+
+```bash
+git -C ~/manual-qa pull
+```
+
+```bash
+claude plugin marketplace update manual-qa
+```
+
+```bash
+claude plugin update qa@manual-qa
+```
 
 **Only in some projects?** Inside each one, install with `--scope local`
 (just you) or `--scope project` (offered to your team).
