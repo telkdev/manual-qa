@@ -34,6 +34,11 @@ where the same miss or false alarm happened.
   bench needs `run.md` staged as `qa.md` (CLAUDE.md, How to test). No
   prompt changed but the agent-missing reply and `/qa:init`'s `next:` line.
   Run: none yet - a first `/qa:run` through the plugin is pending.
+- The Run / Stop question lists the planned checks, `TC-01 <title>` a
+  line, from one `grep` of the plan's headings, so the user sees what will
+  run without opening the file. `commands/run.md` 1,495 bytes. Run: the
+  owner's first plugin run on a new project, 2026-10-07 - the question
+  showed only "12 checks for 7 criteria".
 - `/qa:run` with nothing after it asks "What should QA test?" (My
   uncommitted changes / Explore the main flows / type your own) instead of
   silently testing the uncommitted diff, and its `/` menu description and

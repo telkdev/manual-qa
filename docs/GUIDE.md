@@ -195,7 +195,8 @@ uncommitted changes and your specs. It writes up to 12 checks to
 `qa-output/latest/test-plan.md`. Each check has steps, an exact expected
 result, and where that expectation comes from.
 
-**Step 2: you review it.** `/qa:run` stops and asks **Run / Stop**. You can
+**Step 2: you review it.** `/qa:run` stops, lists the planned checks
+(`TC-01 <what is checked>`, one a line) and asks **Run / Stop**. You can
 open the plan first and edit it:
 
 - Change an `Expected:` line if the planner got it wrong. Your version
