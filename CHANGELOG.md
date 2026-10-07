@@ -34,6 +34,12 @@ where the same miss or false alarm happened.
   bench needs `run.md` staged as `qa.md` (CLAUDE.md, How to test). No
   prompt changed but the agent-missing reply and `/qa:init`'s `next:` line.
   Run: none yet - a first `/qa:run` through the plugin is pending.
+- Block messages name both command forms: `fill context/CONTEXT.md (or
+  run /qa:init, or /qa-init)`; `say what to test:` and the runner's
+  `no plan in qa-output/latest/` name no command. Run: the owner ran
+  `/qa:run` in the manual-qa repo itself, 2026-10-07 - the planner said
+  `/qa-init` and suggested `/qa feature: ...`, neither of which exists
+  with the plugin.
 - The Run / Stop question lists the planned checks, `TC-01 <title>` a
   line, from one `grep` of the plan's headings, so the user sees what will
   run without opening the file. `commands/run.md` 1,495 bytes. Run: the
