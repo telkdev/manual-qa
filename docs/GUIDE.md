@@ -237,16 +237,23 @@ not clearly support, then gives the verdict:
 
 ```
 QA: FAIL - 9 checks, 2 bugs, 1 undecided - qa-output/latest/
-[TC-01] PASS - Main page loads the list - 137 cards, all with a price
 
-[TC-02] FAIL - Empty state - shows "undefined" instead of "No listings yet"
+**Bugs (1)**
+- **[TC-02]** Empty state
+  - shows "undefined" instead of "No listings yet"
 
-[TC-03] UNDECIDED - Duplicates - ambiguous: the spec says identical, the code allows 5%
+**Undecided (1)**
+- **[TC-03]** Duplicates
+  - ambiguous: the spec says identical, the code allows 5%
+
+**Passed (7)**
+- **[TC-01]** Main page loads the list
+- ...
 ...
 ```
 
-Under the verdict you get one line per check: PASS, FAIL (a bug) or UNDECIDED,
-with the reason. Then the report opens by itself (the
+Under the verdict the checks are grouped: bugs first, then undecided, each
+with its reason, then the passed ones by title. Then the report opens by itself (the
 desktop app's Files pane, or VS Code from a terminal): `findings.md` when
 there are bugs, otherwise the plan with every check's result.
 

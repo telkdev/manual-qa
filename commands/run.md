@@ -12,6 +12,6 @@ $ARGUMENTS
 
 2. Unless its line says `explore`: open the plan for the user (desktop app: `show_pane` file pane, via ToolSearch; else `code <plan>` if found), then ask with its line, the plan's path, the checks, `TC-01 <title>` a line, by `grep '^### ' qa-output/latest/test-plan.md` (AskUserQuestion: Run / Stop); an Expected the user edits first takes `Source: user`. Stop: stop. No way to ask: go on.
 3. If its line asks the user to sign in, show it. Then `qa-runner`: `run qa-output/latest/test-plan.md`.
-4. Then `qa-checker`: `check qa-output/latest/`. Reply with its line exactly, then each check, a blank line between, never a checkbox or list item: `[TC-01] PASS|FAIL|UNDECIDED - <title> - <its result line, cut to ~100 chars>`, by `grep -A1 '^### ' qa-output/latest/test-plan.md`; open qa-output/latest/findings.md if its line says FAIL, else the plan, as in 2.
+4. Then `qa-checker`: `check qa-output/latest/`. Reply with its line exactly, then the checks by `grep -A1 '^### ' qa-output/latest/test-plan.md`, grouped under bold headings with counts, `**Bugs (n)**`, `**Undecided (n)**`, `**Passed (n)**`, empty ones left out; a `- ` item each, `**[TC-01]** <title>`, for bugs and undecided plus a sub-item with its result, cut to ~100 chars; never a `[x]` checkbox; open qa-output/latest/findings.md if its line says FAIL, else the plan, as in 2.
 
 A line that starts with `QA: BLOCKED`: reply with it exactly and stop. An agent missing: reply `QA: BLOCKED - <agent name> agent missing: install the qa plugin` and stop.
