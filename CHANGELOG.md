@@ -34,6 +34,11 @@ where the same miss or false alarm happened.
   bench needs `run.md` staged as `qa.md` (CLAUDE.md, How to test). No
   prompt changed but the agent-missing reply and `/qa:init`'s `next:` line.
   Run: none yet - a first `/qa:run` through the plugin is pending.
+- Plugin version 0.7.0. The end-of-run list is grouped under bold
+  headings with counts - Bugs, Undecided, Passed - bugs and undecided
+  with their result as a sub-item, passed by title only. Run: the owner's
+  rod-radar run on 0.6.0, 2026-10-07 - ten `[TC-nn] PASS - ... - ...`
+  paragraphs read as a wall of text. `commands/run.md` 1,911 bytes.
 - Plugin version 0.6.0. The end-of-run list says `[TC-01] PASS|FAIL|UNDECIDED
   - <title> - <result>`, a blank line between checks (the owner's
   format; consecutive lines merged into one paragraph). 0.5.0 had
