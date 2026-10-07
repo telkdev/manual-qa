@@ -40,6 +40,11 @@ where the same miss or false alarm happened.
   `/qa:run` in the manual-qa repo itself, 2026-10-07 - the planner said
   `/qa-init` and suggested `/qa feature: ...`, neither of which exists
   with the plugin.
+- Before the Run / Stop question, `/qa:run` writes a `Full plan:` link to
+  `qa-output/latest/test-plan.md`, so the user can open and edit it
+  before answering; the empty-command hint now says it asks. Run: the
+  owner's same new-project run, 2026-10-07 - wanted to check the plan and
+  edit it without looking for the file.
 - The Run / Stop question lists the planned checks, `TC-01 <title>` a
   line, from one `grep` of the plan's headings, so the user sees what will
   run without opening the file. `commands/run.md` 1,495 bytes. Run: the
