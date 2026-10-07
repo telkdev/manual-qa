@@ -237,7 +237,16 @@ not clearly support, then gives the verdict:
 
 ```
 QA: FAIL - 9 checks, 2 bugs, 1 undecided - qa-output/latest/
+[x] TC-01 Main page loads the list - PASS: 137 cards, all with a price
+[!] TC-02 Empty state - shows "undefined" instead of "No listings yet"
+[~] TC-03 Duplicates - ambiguous: the spec says identical, the code allows 5%
+...
 ```
+
+Under the verdict you get one line per check: `[x]` passed, `[!]` bug,
+`[~]` undecided, with the reason. Then the report opens by itself (the
+desktop app's Files pane, or VS Code from a terminal): `findings.md` when
+there are bugs, otherwise the plan with every check's result.
 
 The browser work happens in separate agents, so your own conversation
 grows by only a few lines. You can run `/qa:run` at the end of a long coding
