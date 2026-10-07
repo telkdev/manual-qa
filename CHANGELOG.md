@@ -34,6 +34,10 @@ where the same miss or false alarm happened.
   bench needs `run.md` staged as `qa.md` (CLAUDE.md, How to test). No
   prompt changed but the agent-missing reply and `/qa:init`'s `next:` line.
   Run: none yet - a first `/qa:run` through the plugin is pending.
+- `/qa:init`'s last line names both forms: `/qa:run` with the plugin, `/qa`
+  when installed by `install.sh`. README and GUIDE give two install paths:
+  the plugin for your own PC, `install.sh` for a PC with strict IT
+  policies (nothing but `sh`, files you can read first, a tag to pin).
 - `/qa task:` and `feature:` stop once the plan is written: the command
   asks (Run / Stop) so the user can review or edit
   `qa-output/latest/test-plan.md` first. An Expected the user changes takes

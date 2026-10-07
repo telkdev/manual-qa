@@ -182,45 +182,70 @@ more than two.
 
 ## Install
 
-manual-qa is a Claude Code plugin named `qa`. This repository is also its
+Two ways, the same five files either way. Pick by the machine:
+
+| | Your own PC: the plugin | A locked-down PC: `install.sh` |
+| --- | --- | --- |
+| commands | `/qa:run`, `/qa:init` | `/qa`, `/qa-init` |
+| installed | once, for every project | into each project (or `--global`) |
+| update | `git pull`, restart | `git pull`, run the script again |
+| needs | plugins and a local marketplace allowed | `sh` only |
+
+Neither runs code of its own: the plugin and the copied files are markdown
+prompts and JSON. What runs is the browser you pick: Playwright is
+`npx @playwright/mcp@0.0.79` (Node, a package from npm, a browser download
+on first use); `Browser: chrome` needs only the Claude in Chrome extension.
+On a locked-down PC, ask IT about that, not about manual-qa.
+
+### Your own PC: the plugin
+
+manual-qa is a Claude Code plugin named `qa`, and this repository is its
 own marketplace, so a local clone is all you need:
 
 ```
-git clone https://github.com/telkdev/manual-qa
-claude plugin marketplace add ./manual-qa
+git clone https://github.com/telkdev/manual-qa ~/manual-qa
+claude plugin marketplace add ~/manual-qa
 claude plugin install qa@manual-qa
 claude mcp add --scope user playwright -- npx @playwright/mcp@0.0.79 --isolated
 ```
 
-That gives every project `/qa:run` and `/qa:init` and the `qa-planner`,
-`qa-runner` and `qa-checker` agents, and registers the browser once for
-all projects (skip the last line for `Browser: chrome`, or if
-`claude mcp list` already shows a `playwright` server). Nothing is copied
-into your projects: the first `/qa:init` in a project drafts
-`context/CONTEXT.md` and adds `qa-output/` and `.playwright-mcp/` to its
-`.gitignore`. `CONTEXT.md.example` in this repository has every option.
+Restart Claude Code. Every project now has `/qa:run`, `/qa:init` and the
+`qa-planner`, `qa-runner` and `qa-checker` agents. The last line registers
+the browser once for all projects; skip it for `Browser: chrome`, or if
+`claude mcp list` already shows `playwright`. Nothing is copied into a
+project: its first `/qa:init` writes `context/CONTEXT.md` and adds
+`qa-output/` and `.playwright-mcp/` to its `.gitignore`.
+`CONTEXT.md.example` in this repository has every option.
 
-To use it in one project only, install it there instead:
-`claude plugin install qa@manual-qa --scope project` (written to that
-project's `.claude/settings.json`, so teammates are offered it too) or
-`--scope local` (just you).
+The plugin is read from the clone, so `git pull` and a restart update it.
+To have it in some projects only, install with `--scope local` (just you)
+or `--scope project` (offered to the team through `.claude/settings.json`;
+they need the marketplace too) from inside each project.
 
-To upgrade, `git pull` in the clone, then
-`claude plugin marketplace update manual-qa` and
-`claude plugin update qa@manual-qa`, and restart Claude Code. To try a
-change in the clone without installing it, start Claude Code with
-`claude --plugin-dir /path/to/manual-qa`.
+### A locked-down PC: `install.sh`
 
-### Without the plugin
+No plugin or marketplace settings, nothing fetched but the clone, and you
+can read every file before it is copied:
 
-`sh install.sh /path/to/your/project` copies the files into the project's
-`.claude/` instead, as `/qa` and `/qa-init` without the prefix, adds
-`context/CONTEXT.md.example` and the `.gitignore` lines, and registers
-Playwright in the project's `.mcp.json`. `sh install.sh --global` copies
-them into `~/.claude/`. If the project still has the older five-agent qa
-pipeline, which used the same `/qa` and `/qa-init` names, the installer
-replaces those two files and prints the command that removes the rest; it
-deletes nothing itself.
+```
+git clone https://github.com/telkdev/manual-qa ~/manual-qa
+sh ~/manual-qa/install.sh /path/to/your/project
+```
+
+It copies the commands as `/qa` and `/qa-init` into the project's
+`.claude/commands/` and the agents into `.claude/agents/`, adds
+`context/CONTEXT.md.example` and the two `.gitignore` lines, and registers
+Playwright in the project's `.mcp.json` (with `Browser: chrome`, delete that
+entry or decline the server when Claude Code asks, and `npx` never runs).
+`sh install.sh --global` copies into `~/.claude/` instead and writes no
+`.mcp.json`; it prints the `claude mcp add` line to run if you want
+Playwright. To update: `git pull`, then the same command again; your
+`context/CONTEXT.md` is never touched. To pin a version IT reviewed,
+`git checkout` a tag or commit before running it.
+
+If the project still has the older five-agent qa pipeline, which used the
+same `/qa` and `/qa-init` names, the installer replaces those two files and
+prints the command that removes the rest; it deletes nothing itself.
 
 ## Choosing the browser
 

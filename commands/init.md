@@ -6,15 +6,15 @@ model: sonnet
 
 # qa-init
 
-You write only `context/CONTEXT.md`, and `qa-output/` and `.playwright-mcp/` to `.gitignore`. No credential value goes anywhere, only variable names. Do not start the app, install anything or edit code.
+You write only `context/CONTEXT.md`, and `qa-output/` and `.playwright-mcp/` to `.gitignore`. No credential value goes anywhere, only variable names. Do not start the app, install or edit code.
 
 ## Ask once
-One AskUserQuestion for what is unset. Cannot ask: first options, and say so.
+One AskUserQuestion for what is unset. Cannot ask: first options; say so.
 - No `Browser:` line, written under `## App`: `playwright` (default) - its own window, fresh profile; `chrome` - the user's real Chrome, via Claude in Chrome.
 - A sign-in and no `Method:` (drafting: after step 2): `manual` (default) - the user signs in in /qa's window; `env` (Playwright) - /qa signs in from env vars; `sso` if step 2 finds it. `env`: add `## Test accounts` with `- Credentials: env` and `- Regular user: login from $QA_USER, password from $QA_PASS`; tell the user to set both under `env` in `.claude/settings.local.json`, then restart Claude Code. Never ask for a value.
 
 ## If context/CONTEXT.md exists
-Write only what you asked. Check it has a real `Base URL`, a start command or a note the app always runs, and `## Auth` with a Method (`env`: `## Test accounts`); any other TODO line: say to fill or delete it. `## Data states` is no longer read: say so once. Reply with what is missing, one line each.
+Write only what you asked. Check it has a real `Base URL`, a start command or a note the app always runs, and `## Auth` with a Method (`env`: `## Test accounts`); any other TODO line: say to fill or delete it. `## Data states` is no longer read: say so once. Reply with what is missing, a line each.
 
 ## Otherwise, draft it
 Ground every value in a file; name it. Only the Base URL may be `TODO:`. An optional line you cannot ground is `- none` or left out, never a TODO.
@@ -33,6 +33,6 @@ Order: `## App` (Base URL, Browser, Start command, Checks, Remote writes), `## S
 - `playwright`: if neither `.mcp.json` nor `claude mcp list` shows a `playwright` server, tell the user to run
   `claude mcp add playwright -- npx @playwright/mcp@0.0.79 --isolated`
   and to restart Claude Code. `--headless` in its args with `manual` or `sso`: say to remove it and restart.
-- `chrome`: no `mcp__claude-in-chrome__*` tools: say to connect Claude in Chrome. Either way, say: use a testing profile, sign in to the app there, allow the extension on `<Base URL origin>` only, and stay at the screen while `/qa` runs.
+- `chrome`: no `mcp__claude-in-chrome__*` tools: say to connect Claude in Chrome. Either way: say to use a testing profile, sign in to the app there, allow the extension on `<Base URL origin>` only, and stay at the screen while `/qa` runs.
 
-Reply in at most 8 lines: what was written or checked, any TODO left, then - for `manual` or `sso` - `when /qa runs, sign in in the browser window it opens`, and last `next: /qa:run <what you changed>` (TODOs left: `next: fill the TODOs, then /qa:run ...`).
+Reply in at most 8 lines: what was written or checked, any TODO left, then - for `manual` or `sso` - `when /qa runs, sign in in the window it opens`, and last `next: /qa:run <what you changed>` (as `/qa-init`: `/qa`; TODOs left: `next: fill the TODOs, then` the same).
