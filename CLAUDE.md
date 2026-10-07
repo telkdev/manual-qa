@@ -1,10 +1,15 @@
 # manual-qa - repo instructions
 
-Two Claude Code slash commands, `commands/qa.md` and
-`commands/qa-init.md`, three subagents, `agents/qa-planner.md`,
-`agents/qa-runner.md` and `agents/qa-checker.md`, plus `install.sh` and
-`CONTEXT.md.example`. Plain
-markdown and POSIX sh. No build, no dependencies, no tests to compile.
+A Claude Code plugin named `qa` (`.claude-plugin/plugin.json`; the repo is
+also its own local marketplace, `.claude-plugin/marketplace.json`): two
+slash commands, `commands/run.md` (`/qa:run`) and `commands/init.md`
+(`/qa:init`), three subagents, `agents/qa-planner.md`,
+`agents/qa-runner.md` and `agents/qa-checker.md`, plus `install.sh` (copies
+them into a project as `/qa` and `/qa-init`, for use without the plugin)
+and `CONTEXT.md.example`. Plain markdown, JSON and POSIX sh. No build, no
+dependencies, no tests to compile. Playwright is not bundled in the
+plugin: a plugin's server gets other tool names than the `mcp__playwright`
+qa-runner allows, so it stays a user- or project-scope server.
 
 It replaces a five-agent pipeline of 13 commands and ~742KB of prompts and
 scripts. That pipeline grew by adding a rule for every failure it saw, and
@@ -19,13 +24,13 @@ rebuild the old pipeline here.
 
 - **Small is the feature.** `agents/qa-planner.md` stays under 9KB,
   `agents/qa-runner.md` under 17KB, `agents/qa-checker.md` under 5KB,
-  `commands/qa.md` under 1KB and
-  `qa-init.md` under 4KB (1KB = 1,000 bytes; check with `wc -c`). No
+  `commands/run.md` under 1KB and
+  `commands/init.md` under 4KB (1KB = 1,000 bytes; check with `wc -c`). No
   scripts, no state kept between runs beyond `qa-output/previous/`, no
   further commands. A new check, rule, mode or file is added only
   when a run (real, or in the lab below) shows a miss or a false alarm it
   would have prevented. Write that run in the CHANGELOG entry.
-- **Three stages, no more.** `/qa` starts `qa-planner` (Opus, no browser:
+- **Three stages, no more.** `/qa:run` starts `qa-planner` (Opus, no browser:
   acceptance criteria, change and specs -> the plan, with every check's
   Expected and Source), then `qa-runner` (Sonnet, browser: walks the app,
   adapts Steps to the real page, runs the plan, gates and files findings;
@@ -50,7 +55,7 @@ rebuild the old pipeline here.
 - **No false alarms over recall.** Every `[!]` needs a sourced expectation,
   a second reproduction and an environment check. Do not weaken that gate
   to find more.
-- **Two browsers, chosen once.** `/qa-init` asks and writes `Browser:` in
+- **Two browsers, chosen once.** `/qa:init` asks and writes `Browser:` in
   CONTEXT.md. `playwright` (the default, and the measured one) uses the
   `browser_*` tools of `@playwright/mcp@0.0.79`; changing the pin needs one
   lab run on the new version. `chrome` uses Claude in Chrome
@@ -60,11 +65,11 @@ rebuild the old pipeline here.
   tools `## Chrome` in qa-runner lists. The lab cannot drive Chrome
   (`claude -p` has no signed-in Chrome): test it by hand, see below. Do not
   add a third browser.
-- **Credentials by name only.** `/qa-init` asks how the user signs in:
+- **Credentials by name only.** `/qa:init` asks how the user signs in:
   by hand (`Method: manual`, the default), through SSO (`Method: sso`), or
   with a test account from env variables (`Method: env`, Playwright only;
   restored by the owner on 2026-10-06 so the lab and repeat runs need no
-  human). `/qa` never types a real password or code except the
+  human). `/qa:run` never types a real password or code except the
   `## Test accounts` variables `Method: env` names, into the Login route's
   form, once; it types nothing into an identity-provider page, writes no
   credential value to any file or reply, never looks for one elsewhere,
@@ -77,28 +82,34 @@ rebuild the old pipeline here.
 
 ## How to test a change
 
-1. `sh -n install.sh`, then install into a scratch project and read what it
-   printed.
-2. Run the command you changed on a real app: `/qa task: ...` after a
+1. `claude plugin validate .` (the CLAUDE.md-at-root warning is expected),
+   `sh -n install.sh`, then install into a scratch project and read what
+   it printed.
+2. Run the command you changed on a real app, with the checkout loaded live
+   (`claude --plugin-dir /path/to/manual-qa`): `/qa:run task: ...` after a
    real change, then read `qa-output/latest/`. Check `/cost` too: the
    main conversation should grow by a few hundred tokens, not by the run.
 3. Measure before you merge anything that changes behaviour. The lab is the
    private `telkdev/mq` repository: a fixture app with seeded defects, a
-   blind held-out scenario, and `scripts/bench.sh`. From an mq checkout:
+   blind held-out scenario, and `scripts/bench.sh`. The bench reads
+   `$BENCH_LITE_DIR/qa.md` and `$BENCH_LITE_DIR/../agents/`, so stage
+   `commands/run.md` as `qa.md` beside a link to `agents/`, then from an
+   mq checkout:
    ```
-   BENCH_LITE_DIR=/path/to/manual-qa/commands sh scripts/bench.sh drive e3-lite-heldout-bulk 3
-   BENCH_LITE_DIR=/path/to/manual-qa/commands sh scripts/bench.sh drive e0-lite-heldout-bulk 2
+   L=$(mktemp -d); mkdir "$L/commands"; cp /path/to/manual-qa/commands/run.md "$L/commands/qa.md"; ln -s /path/to/manual-qa/agents "$L/agents"
+   BENCH_LITE_DIR=$L/commands sh scripts/bench.sh drive e3-lite-heldout-bulk 3
+   BENCH_LITE_DIR=$L/commands sh scripts/bench.sh drive e0-lite-heldout-bulk 2
    sh scripts/bench.sh report
    ```
    Adjudicate every finding by hand: the regex signatures misattribute both
    ways. Nobody can sign in by hand in a lab run, so the lab uses
    `Method: env`: the demo's CONTEXT.md declares `Method: form` with
-   `## Test accounts`, which `/qa` reads as env, and the bench adds
+   `## Test accounts`, which `/qa:run` reads as env, and the bench adds
    `Credentials: mcp-secrets` with a `--secrets` file, so the runner signs
    in by itself and the values never reach the model. The bench stages every file in `agents/`, so all three stages run;
    the planner runs on Opus, so expect a higher cost per run than the
    single-agent rows.
-4. Chrome, by hand: copy mq's `demo/` to a scratch directory, install there,
+4. Chrome, by hand: copy mq's `demo/` to a scratch directory, load the plugin there,
    set `Browser: chrome`, sign in to the demo in a testing Chrome profile,
-   run `/qa task: ...` interactively, adjudicate, read `/cost`. Write the
+   run `/qa:run task: ...` interactively, adjudicate, read `/cost`. Write the
    result as the CHANGELOG entry's Run: line.

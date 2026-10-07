@@ -13,4 +13,4 @@ $ARGUMENTS
 3. If its line asks the user to sign in, show it. Then `qa-runner`: `run qa-output/latest/test-plan.md`.
 4. Then `qa-checker`: `check qa-output/latest/`; reply with its line exactly.
 
-A line that starts with `QA: BLOCKED`: reply with it exactly and stop. An agent missing: reply `QA: BLOCKED - <agent name> agent missing: re-run install.sh` and stop.
+A line that starts with `QA: BLOCKED`: reply with it exactly and stop. An agent missing: reply `QA: BLOCKED - <agent name> agent missing: install the qa plugin` and stop.

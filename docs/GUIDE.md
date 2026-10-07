@@ -7,7 +7,7 @@ browser flags), see the [README](../README.md).
 ## What it is, in one minute
 
 manual-qa makes Claude Code act as a manual tester for your web app. After
-you change something, you type `/qa` and it:
+you change something, you type `/qa:run` and it:
 
 1. **plans** the tests from your ticket, your diff and your specs;
 2. **runs** them in a real browser, clicking through the app the way a
@@ -24,7 +24,7 @@ commits.
 
 1. [Before you start](#1-before-you-start)
 2. [Install](#2-install)
-3. [Set up your project with /qa-init](#3-set-up-your-project-with-qa-init)
+3. [Set up your project with /qa:init](#3-set-up-your-project-with-qainit)
 4. [Your first run](#4-your-first-run)
 5. [Everyday recipes](#5-everyday-recipes)
 6. [Reading the results](#6-reading-the-results)
@@ -57,41 +57,58 @@ app.
 
 ## 2. Install
 
-Clone this repository once, then install it into each project you want to
-test:
+manual-qa is a Claude Code plugin named `qa`. Install it once and every
+project gets it. Clone this repository, then in a terminal:
 
 ```bash
 git clone https://github.com/telkdev/manual-qa
 ```
 
 ```bash
-sh manual-qa/install.sh /path/to/your/project
+claude plugin marketplace add ./manual-qa
 ```
 
-The installer prints every file it touches. What it does:
+```bash
+claude plugin install qa@manual-qa
+```
+
+Then register the Playwright browser once for all projects (skip this if
+you will use your own Chrome, or if `claude mcp list` already shows a
+`playwright` server):
+
+```bash
+claude mcp add --scope user playwright -- npx @playwright/mcp@0.0.79 --isolated
+```
+
+Restart Claude Code. What you get:
 
 | What | Where |
 | --- | --- |
-| Adds the two commands `/qa` and `/qa-init` | `.claude/commands/` |
-| Adds the three agents (planner, runner, checker) | `.claude/agents/` |
-| Adds an example settings file | `context/CONTEXT.md.example` |
-| Keeps test output out of git | adds `qa-output/` and `.playwright-mcp/` to `.gitignore` |
-| Registers the Playwright browser | `.mcp.json` (adds an entry, keeps your other servers) |
+| The two commands `/qa:run` and `/qa:init` | from the plugin, in every project |
+| The three agents (planner, runner, checker) | from the plugin |
+| The Playwright browser | your user-level MCP servers |
 
-**Want it in every project?** Run `sh manual-qa/install.sh --global`
-instead. It installs into `~/.claude/` and prints one `claude mcp add ...`
-command to register the browser for all projects.
+Nothing is copied into your project. The first `/qa:init` writes
+`context/CONTEXT.md` and adds `qa-output/` and `.playwright-mcp/` to your
+`.gitignore`.
 
-**Upgrading?** Run the same install command again. It overwrites the
-command and agent files. Your `context/CONTEXT.md` is never touched.
+**Only in one project?** Run the install inside that project with
+`--scope project` (shared with your team through `.claude/settings.json`)
+or `--scope local` (just you).
 
-**Had the older five-agent QA pipeline?** The installer replaces its `/qa`
-and `/qa-init`. It then prints the command that removes the rest of that
-pipeline. It deletes nothing by itself.
+**Upgrading?** `git pull` in the clone, then
+`claude plugin marketplace update manual-qa` and
+`claude plugin update qa@manual-qa`, and restart Claude Code. Your
+`context/CONTEXT.md` is never touched.
+
+**No plugins?** `sh manual-qa/install.sh /path/to/your/project` copies the
+files into the project instead, as `/qa` and `/qa-init`. It also replaces
+the `/qa` and `/qa-init` of the older five-agent QA pipeline, and prints the
+command that removes the rest of it.
 
 ---
 
-## 3. Set up your project with /qa-init
+## 3. Set up your project with /qa:init
 
 1. Open Claude Code in your project folder.
 2. When Claude Code asks whether to allow the `playwright` MCP server,
@@ -99,11 +116,11 @@ pipeline. It deletes nothing by itself.
 3. Run:
 
    ```
-   /qa-init
+   /qa:init
    ```
 
-`/qa-init` reads your repository (`package.json`, config, README, auth
-code) and writes `context/CONTEXT.md`, the one settings file `/qa` reads.
+`/qa:init` reads your repository (`package.json`, config, README, auth
+code) and writes `context/CONTEXT.md`, the one settings file `/qa:run` reads.
 It asks you two things, once:
 
 - **Which browser?** `playwright` (the default: its own window with a clean
@@ -114,13 +131,13 @@ It asks you two things, once:
 
 Then:
 
-4. Open `context/CONTEXT.md` and check the **Base URL**. If `/qa-init`
-   could not work it out, it left a `TODO:` there. `/qa` will not run until
+4. Open `context/CONTEXT.md` and check the **Base URL**. If `/qa:init`
+   could not work it out, it left a `TODO:` there. `/qa:run` will not run until
    it is a real address, such as `http://localhost:3000`.
 5. If you like, add your spec documents under `## Specs` (see
    [section 10](#10-the-contextmd-file-section-by-section)).
 
-You can run `/qa-init` again at any time. When `CONTEXT.md` already exists,
+You can run `/qa:init` again at any time. When `CONTEXT.md` already exists,
 it does not redraft the file. It checks it and lists anything that is
 missing.
 
@@ -131,7 +148,7 @@ missing.
 Make a small change to your app, then type what you changed:
 
 ```
-/qa Added a "Clear completed" button to the todo list
+/qa:run Added a "Clear completed" button to the todo list
 ```
 
 Here is what happens:
@@ -141,16 +158,16 @@ uncommitted changes and your specs. It writes up to 12 checks to
 `qa-output/latest/test-plan.md`. Each check has steps, an exact expected
 result, and where that expectation comes from.
 
-**Step 2: you review it.** `/qa` stops and asks **Run / Stop**. You can
+**Step 2: you review it.** `/qa:run` stops and asks **Run / Stop**. You can
 open the plan first and edit it:
 
 - Change an `Expected:` line if the planner got it wrong. Your version
   becomes the source of truth (it is marked `Source: user`).
 - Delete a check you don't care about.
-- Choose **Stop** if the plan is off, then run `/qa` again with clearer
+- Choose **Stop** if the plan is off, then run `/qa:run` again with clearer
   words.
 
-**Step 3: sign in, if needed.** If your app has a login, `/qa` tells you
+**Step 3: sign in, if needed.** If your app has a login, `/qa:run` tells you
 which account to use, for example "sign in as an admin when the browser
 opens". A browser window opens. Sign in there yourself. It waits up to 5
 minutes. With Playwright you only do this once per Claude Code session.
@@ -170,7 +187,7 @@ QA: FAIL - 9 checks, 2 bugs, 1 undecided - qa-output/latest/
 ```
 
 The browser work happens in separate agents, so your own conversation
-grows by only a few lines. You can run `/qa` at the end of a long coding
+grows by only a few lines. You can run `/qa:run` at the end of a long coding
 session and it costs no more than in a fresh one.
 
 ---
@@ -180,10 +197,10 @@ session and it costs no more than in a fresh one.
 ### After you change something (the main use)
 
 ```
-/qa Fixed the date filter so it includes the end date
+/qa:run Fixed the date filter so it includes the end date
 ```
 
-Or type just `/qa` with nothing after it to test your uncommitted changes.
+Or type just `/qa:run` with nothing after it to test your uncommitted changes.
 
 **Which code it looks at:**
 
@@ -201,7 +218,7 @@ on `main` works.
 Paste the ticket, with its acceptance criteria:
 
 ```
-/qa PROJ-123 Export the task list as CSV.
+/qa:run PROJ-123 Export the task list as CSV.
 Acceptance criteria:
 - The Export button downloads tasks.csv with the columns Title, Status, Due.
 - Filters on the list apply to the export.
@@ -222,7 +239,7 @@ the text.
 ### Test an area without a change
 
 ```
-/qa feature: checkout
+/qa:run feature: checkout
 ```
 
 It tests the area against your specs, plus the form that creates its
@@ -231,7 +248,7 @@ records. Name the area broadly if you want broad coverage.
 ### Explore freely
 
 ```
-/qa explore: try to break the signup form with odd input
+/qa:run explore: try to break the signup form with odd input
 ```
 
 No plan and no review step. The runner explores within a budget of 40
@@ -240,7 +257,7 @@ browser actions and reports what it finds.
 ### Re-check one bug after you fixed it
 
 ```
-/qa task: re-check TC-02
+/qa:run task: re-check TC-02
 ```
 
 It re-runs exactly that check, with the same steps and expected result, and
@@ -248,7 +265,7 @@ nothing else.
 
 ### You don't need to type the mode word
 
-`/qa` guesses it. Text that describes a change runs as `task:`. A bare area
+`/qa:run` guesses it. Text that describes a change runs as `task:`. A bare area
 name ("checkout") runs as `feature:`. Type `task:`, `feature:` or
 `explore:` only when you want to be sure.
 
@@ -256,7 +273,7 @@ name ("checkout") runs as `feature:`. Type `task:`, `feature:` or
 
 One run plans at most 12 checks, which covers about 4 to 9 acceptance
 criteria. Criteria beyond that are marked `not covered`, and the reply line
-counts them. Run `/qa` again with only those criteria.
+counts them. Run `/qa:run` again with only those criteria.
 
 ---
 
@@ -269,9 +286,9 @@ counts them. Run `/qa` again with only those criteria.
 | `QA: PASS - 8 checks, 0 bugs` | Everything checked passed | Nothing. Skim the plan if you want the details |
 | `QA: FAIL - 8 checks, 2 bugs` | Bugs confirmed | Open `findings.md` |
 | `..., 1 undecided` | Some checks could not reach a verdict | Read the `[~]` lines in the plan for the reason |
-| `..., 2 criteria not covered` | Too many criteria for one run | Run `/qa` again with just those |
+| `..., 2 criteria not covered` | Too many criteria for one run | Run `/qa:run` again with just those |
 | `QA: BLOCKED - ...` | It could not test | Follow the message. See [Troubleshooting](#11-troubleshooting) |
-| `... - stopped: <text>` | It had to stop part-way | Do what the text says, then run `/qa` again |
+| `... - stopped: <text>` | It had to stop part-way | Do what the text says, then run `/qa:run` again |
 
 It **never** says PASS when nothing was actually verified. That case ends
 in `QA: BLOCKED - nothing verified`.
@@ -341,17 +358,17 @@ If one of these is a long-standing quirk you accept, add it under
 
 ## 7. Signing in
 
-Pick one with `/qa-init`, or set `Method:` under `## Auth` in
+Pick one with `/qa:init`, or set `Method:` under `## Auth` in
 `context/CONTEXT.md`:
 
 | Method | Who signs in | Best for |
 | --- | --- | --- |
-| `manual` (default) | You, in the browser window `/qa` opens | Most apps |
-| `sso` | You, at your identity provider. `/qa` clicks the SSO button for you | Okta, Auth0, Azure AD and similar |
-| `env` | `/qa` itself, with a test account from env variables | Repeat runs with nobody at the screen (Playwright only) |
+| `manual` (default) | You, in the browser window `/qa:run` opens | Most apps |
+| `sso` | You, at your identity provider. `/qa:run` clicks the SSO button for you | Okta, Auth0, Azure AD and similar |
+| `env` | `/qa:run` itself, with a test account from env variables | Repeat runs with nobody at the screen (Playwright only) |
 | `none` | Nobody | Apps with no login |
 
-`/qa` never types your real password. It types nothing on an identity
+`/qa:run` never types your real password. It types nothing on an identity
 provider's page, and `CONTEXT.md` never holds a password, only the *names*
 of env variables.
 
@@ -411,7 +428,7 @@ For SSO, add the button label and the provider:
 
 3. Restart Claude Code.
 
-`/qa` picks the account that fits the ticket's role, or the first one. Use
+`/qa:run` picks the account that fits the ticket's role, or the first one. Use
 **test accounts only**.
 
 With `Credentials: env`, the value passes through the model once while it
@@ -422,11 +439,11 @@ fills the form. To keep values away from the model completely, use
 ### Things to know
 
 - If the ticket needs an admin and you are signed in as a regular user,
-  `/qa` waits for you to switch.
+  `/qa:run` waits for you to switch.
 - If you get signed out mid-run, it waits once more, then stops and keeps
   what it found.
 - A check that needs a second account, a signed-out state or a first visit
-  is marked undecided. To test it, run `/qa` again with a ticket that names
+  is marked undecided. To test it, run `/qa:run` again with a ticket that names
   that account.
 
 ---
@@ -445,7 +462,8 @@ edit the `Browser:` line in `context/CONTEXT.md`.
 
 ### Playwright tweaks
 
-These go in the `args` of the `playwright` entry in `.mcp.json`:
+These go in the `args` of the `playwright` entry (`~/.claude.json` for a
+user-scope server, or the project's `.mcp.json`):
 
 | Situation | Add |
 | --- | --- |
@@ -463,11 +481,11 @@ in.
    extension there and sign in to your app.
 2. In the extension's site permissions, allow **only** your app's site.
 3. Keep the extension connected in that one profile only.
-4. Stay at the screen while `/qa` runs. If a pop-up dialog (`alert` or
+4. Stay at the screen while `/qa:run` runs. If a pop-up dialog (`alert` or
    `confirm`) appears, the run stops, keeps what it found, and tells you to
    dismiss it.
 
-In Chrome, `/qa` works in one tab it opens and closes itself. It stays on
+In Chrome, `/qa:run` works in one tab it opens and closes itself. It stays on
 your app's site, and never types a password, signs out or touches cookies.
 
 ---
@@ -504,7 +522,7 @@ marks the check undecided instead.
 
 ## 10. The CONTEXT.md file, section by section
 
-`context/CONTEXT.md` is the only settings file. `/qa-init` drafts it. Here
+`context/CONTEXT.md` is the only settings file. `/qa:init` drafts it. Here
 is what each section is for:
 
 ```
@@ -552,16 +570,16 @@ Notes:
 
 | You see | Fix |
 | --- | --- |
-| `fill context/CONTEXT.md (or run /qa-init)` | Run `/qa-init`, then set a real `Base URL` |
-| `say what to test: ...` | You typed `/qa` alone with no uncommitted changes. Describe the change, or use `feature:` or `explore:` |
+| `fill context/CONTEXT.md (or run /qa:init)` | Run `/qa:init`, then set a real `Base URL` |
+| `say what to test: ...` | You typed `/qa:run` alone with no uncommitted changes. Describe the change, or use `feature:` or `explore:` |
 | `no Playwright MCP server: ...` | Run the `claude mcp add ...` command in the message, then restart Claude Code |
 | `app not answering at <url>` | Start the app, or set `Start command`. The app's output is in `qa-output/latest/app.log` |
-| `not signed in as <account> in 5 minutes` | Sign in, or switch account, in the window `/qa` opens. Check that `.mcp.json` has no `--headless` |
+| `not signed in as <account> in 5 minutes` | Sign in, or switch account, in the window `/qa:run` opens. Check that the `playwright` entry (`claude mcp get playwright`) has no `--headless` |
 | `$QA_USER not readable: set it` | Set that variable under `env` in `.claude/settings.local.json`, then restart Claude Code |
 | `sign-in failed: <message>` | The test account's values are wrong, or the login page changed |
 | `connect Claude in Chrome in one Chrome profile only ...` | Disconnect the extension in your other profiles, or switch to `Browser: playwright` |
 | `Browser: must be playwright or chrome` | Fix the `Browser:` line in `CONTEXT.md` |
-| `<name> agent missing: re-run install.sh` | Run `sh manual-qa/install.sh /path/to/project` again |
+| `<name> agent missing: install the qa plugin` | `claude plugin install qa@manual-qa`, or `claude plugin list` to check it is enabled, then restart |
 | `nothing verified` | No check could pass or fail. Read the `[~]` reasons in `test-plan.md` |
 | Many `[~] ambiguous` | The ticket or spec is vague. Make the criteria concrete, or edit `Expected:` in the plan at the Run / Stop step |
 | A bug you expected is missing | Look in `removed.md` for why it was dropped, and in `Not covered:` in the plan |
@@ -574,9 +592,9 @@ Notes:
   one `Expected:` line is the cheapest way to get the result you need.
 - **Concrete tickets give concrete results.** Exact labels, numbers and
   file names become exact checks.
-- **Name the account the ticket needs** ("as an admin"), so `/qa` asks for
+- **Name the account the ticket needs** ("as an admin"), so `/qa:run` asks for
   the right sign-in.
-- **Use `/qa task: re-check TC-02` after a fix** instead of a full run.
+- **Use `/qa:run task: re-check TC-02` after a fix** instead of a full run.
 - **Add accepted oddities to `## Known quirks`**, so they stop being
   reported.
 - **Treat it as a second pair of eyes, not a gate.** It reports what it

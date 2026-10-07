@@ -1,4 +1,4 @@
-# QA Context - read by /qa; /qa-init drafts it. Never a credential value
+# QA Context - read by /qa:run; /qa:init drafts it. Never a credential value
 # here: you sign in yourself, or name env variables under Test accounts.
 
 ## App
@@ -6,14 +6,14 @@
 - Browser: playwright
   <!-- playwright: a separate browser window with a fresh profile; you sign
   in there once per Claude Code session. chrome: Claude in Chrome - your
-  real Chrome and the session already signed in there. /qa stays on the Base
+  real Chrome and the session already signed in there. /qa:run stays on the Base
   URL's site, uses one tab of its own, and never types a password, signs out
   or touches cookies. Use a Chrome profile kept for testing, and allow the
   extension on this one site only. -->
 - Start command (if not already running): e.g. npm run dev
 - Checks: <optional - one fast command run before the browser, e.g. npm run lint && npm test>
 - Remote writes: none
-  <!-- Matters only when Base URL is not localhost: on a shared host /qa never
+  <!-- Matters only when Base URL is not localhost: on a shared host /qa:run never
   deletes data it did not create, and never pays, emails, publishes or calls
   an external API that writes, unless listed here, e.g. "send email to
   *@example.test". On ANY host, payments, real addresses and any submit to a
@@ -26,13 +26,13 @@
 - none
 
 ## Auth
-# Method: manual - /qa opens the Base URL; not signed in, it goes to the
+# Method: manual - /qa:run opens the Base URL; not signed in, it goes to the
 #   Login route and waits up to 5 minutes for you to sign in in its browser
 #   window (Chrome: its tab).
-# Method: sso - the same, but /qa clicks the SSO button for you. The
+# Method: sso - the same, but /qa:run clicks the SSO button for you. The
 #   identity provider, and any page it sends you on to (MFA), is part of the
-#   sign-in: /qa types nothing there.
-# Method: env - Playwright only: /qa signs in by itself with a test account
+#   sign-in: /qa:run types nothing there.
+# Method: env - Playwright only: /qa:run signs in by itself with a test account
 #   from the env variables named under Test accounts (Chrome: as manual).
 # Method: none - no sign-in.
 - Method: manual
@@ -44,7 +44,7 @@
 
 # ## Test accounts - only for Method: env. Variable NAMES, never values. Set
 # them under "env" in .claude/settings.local.json, then restart Claude Code.
-# Credentials: env - /qa reads them with printenv.
+# Credentials: env - /qa:run reads them with printenv.
 # Credentials: mcp-secrets - the Playwright server runs with --secrets <file>
 #   holding these names; the values never reach the model.
 # - Credentials: env
@@ -53,7 +53,7 @@
 
 ## Data reset
 - none
-  <!-- a command that restores test data, e.g. npm run seed. /qa runs it
+  <!-- a command that restores test data, e.g. npm run seed. /qa:run runs it
   only on a local Base URL, or when Remote writes lists it -->
 
 ## Out of scope

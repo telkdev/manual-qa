@@ -21,6 +21,19 @@ where the same miss or false alarm happened.
 
 ### Changed
 
+- manual-qa is now a Claude Code plugin named `qa`, and the repository is
+  its own local marketplace: `claude plugin marketplace add ./manual-qa`,
+  then `claude plugin install qa@manual-qa`. The commands are renamed
+  `commands/run.md` and `commands/init.md`, so they read `/qa:run` and
+  `/qa:init` rather than `/qa:qa` and `/qa:qa-init`; the agents keep their
+  names. Nothing is copied into projects any more: `/qa:init` already
+  writes the `.gitignore` lines, and Playwright is registered once with
+  `claude mcp add --scope user` (not bundled: a plugin server's tools would
+  not match the runner's `mcp__playwright`). `install.sh` stays for use
+  without the plugin and installs the files as `/qa` and `/qa-init`. The
+  bench needs `run.md` staged as `qa.md` (CLAUDE.md, How to test). No
+  prompt changed but the agent-missing reply and `/qa:init`'s `next:` line.
+  Run: none yet - a first `/qa:run` through the plugin is pending.
 - `/qa task:` and `feature:` stop once the plan is written: the command
   asks (Run / Stop) so the user can review or edit
   `qa-output/latest/test-plan.md` first. An Expected the user changes takes

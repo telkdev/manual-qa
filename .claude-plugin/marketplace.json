@@ -1,0 +1,8 @@
+{
+  "name": "manual-qa",
+  "description": "manual-qa as a local plugin marketplace: this repository is both.",
+  "owner": { "name": "telkdev" },
+  "plugins": [
+    { "name": "qa", "source": "./", "description": "Manual QA in a real browser: /qa:run and /qa:init." }
+  ]
+}

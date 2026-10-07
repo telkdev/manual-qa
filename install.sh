@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Install manual-qa: two slash commands, the qa-planner, qa-runner and
+# Install manual-qa without the plugin (see README, Install): two slash commands, the qa-planner, qa-runner and
 # qa-checker agents /qa starts, and the Playwright MCP entry.
 #
 #   sh install.sh <project-dir>    into <project-dir>/.claude/
@@ -35,9 +35,11 @@ OLD=""
 [ -f "$BASE/agents/qa-manual-tester.md" ] || [ -d "$BASE/qa-phases" ] && OLD=1
 
 mkdir -p "$DEST" "$BASE/agents"
-for f in "$HERE"/commands/*.md; do
-  cp "$f" "$DEST/"
-  echo "installed $DEST/$(basename "$f")"
+# The plugin names them run and init (/qa:run, /qa:init); copied without the
+# plugin prefix they keep the names /qa and /qa-init, since /init is built in.
+for _c in run:qa init:qa-init; do
+  cp "$HERE/commands/${_c%%:*}.md" "$DEST/${_c#*:}.md"
+  echo "installed $DEST/${_c#*:}.md"
 done
 for f in "$HERE"/agents/*.md; do
   cp "$f" "$BASE/agents/"

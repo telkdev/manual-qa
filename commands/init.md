@@ -35,4 +35,4 @@ Order: `## App` (Base URL, Browser, Start command, Checks, Remote writes), `## S
   and to restart Claude Code. `--headless` in its args with `manual` or `sso`: say to remove it and restart.
 - `chrome`: no `mcp__claude-in-chrome__*` tools: say to connect Claude in Chrome. Either way, say: use a testing profile, sign in to the app there, allow the extension on `<Base URL origin>` only, and stay at the screen while `/qa` runs.
 
-Reply in at most 8 lines: what was written or checked, any TODO left, then - for `manual` or `sso` - `when /qa runs, sign in in the browser window it opens`, and last `next: /qa <what you changed>` (TODOs left: `next: fill the TODOs, then /qa ...`).
+Reply in at most 8 lines: what was written or checked, any TODO left, then - for `manual` or `sso` - `when /qa runs, sign in in the browser window it opens`, and last `next: /qa:run <what you changed>` (TODOs left: `next: fill the TODOs, then /qa:run ...`).
