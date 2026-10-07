@@ -34,6 +34,12 @@ where the same miss or false alarm happened.
   bench needs `run.md` staged as `qa.md` (CLAUDE.md, How to test). No
   prompt changed but the agent-missing reply and `/qa:init`'s `next:` line.
   Run: none yet - a first `/qa:run` through the plugin is pending.
+- Plugin version 0.3.0. Before Run / Stop, `/qa:run` opens the plan
+  instead of writing a link: the desktop app's file pane (`show_pane`),
+  else `code <plan>` when VS Code's `code` is found; the question names
+  the path. Run: the owner's rod-radar run on 0.2.0, 2026-10-07 - the
+  question box covered the `Full plan:` link, so the plan could not be
+  opened from it. `commands/run.md` 1,498 bytes.
 - Plugin version 0.2.0. Installs are cached copies (under
   `~/.claude/plugins/cache/`), not the clone: README, GUIDE and CLAUDE.md
   said `git pull` and a restart update the plugin, which is wrong; they now

@@ -208,10 +208,11 @@ uncommitted changes and your specs. It writes up to 12 checks to
 `qa-output/latest/test-plan.md`. Each check has steps, an exact expected
 result, and where that expectation comes from.
 
-**Step 2: you review it.** `/qa:run` stops, shows a **Full plan** link to
-`qa-output/latest/test-plan.md`, lists the planned checks
-(`TC-01 <what is checked>`, one a line) and asks **Run / Stop**. Click the
-link to read the whole plan and edit it before you answer:
+**Step 2: you review it.** `/qa:run` opens the whole plan,
+`qa-output/latest/test-plan.md` (in the desktop app's file pane; in a
+terminal, in VS Code if its `code` command is installed), lists the
+planned checks (`TC-01 <what is checked>`, one a line) and asks
+**Run / Stop**. Edit the plan there before you answer:
 
 - Change an `Expected:` line if the planner got it wrong. Your version
   becomes the source of truth (it is marked `Source: user`).
