@@ -78,7 +78,10 @@ rebuild the old pipeline here.
 - **Paths and style.** Every path in a reply or output starts with
   `qa-output/`. Markdown only, no emojis. Never `$1`, `$2`... in a command
   file - Claude Code substitutes them; use `$ARGUMENTS`.
-- **Every change gets a line under `## [Unreleased]` in CHANGELOG.md.**
+- **Every change gets a line under `## [Unreleased]` in CHANGELOG.md.** A
+  change to `commands/` or `agents/` also bumps `version` in
+  `.claude-plugin/plugin.json`: installs are cached copies and
+  `claude plugin update` skips an unchanged version.
 
 ## How to test a change
 
@@ -86,7 +89,8 @@ rebuild the old pipeline here.
    `sh -n install.sh`, then install into a scratch project and read what
    it printed.
 2. Run the command you changed on a real app, with the checkout loaded live
-   (`claude --plugin-dir /path/to/manual-qa`): `/qa:run task: ...` after a
+   (`claude --plugin-dir /path/to/manual-qa`; an installed plugin is a
+   cached copy and does not see the checkout): `/qa:run task: ...` after a
    real change, then read `qa-output/latest/`. Check `/cost` too: the
    main conversation should grow by a few hundred tokens, not by the run.
 3. Measure before you merge anything that changes behaviour. The lab is the
