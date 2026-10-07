@@ -34,6 +34,14 @@ where the same miss or false alarm happened.
   bench needs `run.md` staged as `qa.md` (CLAUDE.md, How to test). No
   prompt changed but the agent-missing reply and `/qa:init`'s `next:` line.
   Run: none yet - a first `/qa:run` through the plugin is pending.
+- Plugin version 0.4.0. When the run ends, `/qa:run` lists every check
+  under the verdict line, `[x]`/`[!]`/`[~]` TC-nn <title> - <its result,
+  cut to ~100 chars>, from one `grep -A1` of the plan, and opens
+  findings.md (FAIL) or the plan, as at Run / Stop. The verdict stays the
+  first line, exactly. `commands/run.md` limit raised to 2KB (1,727
+  bytes). Run: the owner's rod-radar `/qa:run db connection`, 2026-10-07 -
+  the reply was only `QA: PASS - 5 checks, 0 bugs, 2 undecided`, with no
+  way to see which two or why without finding the file.
 - Plugin version 0.3.0. Before Run / Stop, `/qa:run` opens the plan
   instead of writing a link: the desktop app's file pane (`show_pane`),
   else `code <plan>` when VS Code's `code` is found; the question names
