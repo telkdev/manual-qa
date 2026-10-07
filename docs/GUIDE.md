@@ -237,7 +237,9 @@ session and it costs no more than in a fresh one.
 /qa:run Fixed the date filter so it includes the end date
 ```
 
-Or type just `/qa:run` with nothing after it to test your uncommitted changes.
+Not sure what to type? Run just `/qa:run`. It asks **What should QA
+test?**: pick **My uncommitted changes**, **Explore the main flows**, or
+type a change, a ticket, `feature: <area>` or `explore: <idea>` yourself.
 
 **Which code it looks at:**
 
@@ -608,7 +610,7 @@ Notes:
 | You see | Fix |
 | --- | --- |
 | `fill context/CONTEXT.md (or run /qa:init)` | Run `/qa:init`, then set a real `Base URL` |
-| `say what to test: ...` | You typed `/qa:run` alone with no uncommitted changes. Describe the change, or use `feature:` or `explore:` |
+| `say what to test: ...` | You picked **My uncommitted changes** with none. Describe the change, or use `feature:` or `explore:` |
 | `no Playwright MCP server: ...` | Run the `claude mcp add ...` command in the message, then restart Claude Code |
 | `app not answering at <url>` | Start the app, or set `Start command`. The app's output is in `qa-output/latest/app.log` |
 | `not signed in as <account> in 5 minutes` | Sign in, or switch account, in the window `/qa:run` opens. Check that the `playwright` entry (`claude mcp get playwright`) has no `--headless` |

@@ -1,10 +1,11 @@
 ---
-description: Manual QA in a real browser - after a task or Jira ticket, for a feature, or exploratory. Three stages, each in its own context.
-argument-hint: <ticket or what was done> | feature: <area> | explore: <charter>
+description: Full QA in a real browser - plans the checks, runs them, re-checks every finding. Type what you changed, a ticket, feature: <area> or explore: <idea>; nothing tests your uncommitted changes.
+argument-hint: what you changed | feature: <area> | explore: <idea> | (empty: uncommitted changes)
 ---
 
-Read no file yourself. Start each agent (Agent tool) only once the one before has finished and you have its line, even in the background.
+Read no file yourself. Start each agent (Agent tool; as a plugin, `qa:qa-planner` etc.) only once the one before has finished and you have its line, even in the background.
 
+0. If the prompt in 1 is empty, ask once (AskUserQuestion, "What should QA test?") and use the answer as that prompt: `My uncommitted changes` - empty; `Explore the main flows` - `explore: the main user flows`; Other - the user's text (a change, a ticket, `feature: <area>`, `explore: <idea>`). No way to ask: empty.
 1. `qa-planner`, with exactly this prompt:
 
 $ARGUMENTS

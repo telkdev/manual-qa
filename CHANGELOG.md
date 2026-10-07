@@ -34,6 +34,13 @@ where the same miss or false alarm happened.
   bench needs `run.md` staged as `qa.md` (CLAUDE.md, How to test). No
   prompt changed but the agent-missing reply and `/qa:init`'s `next:` line.
   Run: none yet - a first `/qa:run` through the plugin is pending.
+- `/qa:run` with nothing after it asks "What should QA test?" (My
+  uncommitted changes / Explore the main flows / type your own) instead of
+  silently testing the uncommitted diff, and its `/` menu description and
+  hint say what to type. The agent names note `qa:qa-planner` for the
+  plugin. `commands/run.md` limit raised from 1KB to 1.5KB for it (1,431
+  bytes). Run: the owner's first plugin run, 2026-10-07 - a user at the
+  `/qa:run` menu did not know what to type after it.
 - `/qa:init`'s last line names both forms: `/qa:run` with the plugin, `/qa`
   when installed by `install.sh`. README and GUIDE give two install paths:
   the plugin for your own PC, `install.sh` for a PC with strict IT
