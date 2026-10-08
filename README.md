@@ -187,7 +187,7 @@ Two ways, the same five files either way. Pick by the machine:
 | | Your own PC: the plugin | A locked-down PC: `install.sh` |
 | --- | --- | --- |
 | commands | `/qa:run`, `/qa:init` | `/qa`, `/qa-init` |
-| installed | once, for every project | into each project (or `--global`) |
+| installed | once, for every project | once, for every project (`--global`) |
 | update | `git pull`, `claude plugin update`, restart | `git pull`, run the script again |
 | needs | plugins and a local marketplace allowed | `sh` only |
 
@@ -233,21 +233,28 @@ can read every file before it is copied:
 
 ```
 git clone https://github.com/telkdev/manual-qa ~/manual-qa
-sh ~/manual-qa/install.sh /path/to/your/project
+sh ~/manual-qa/install.sh --global
 ```
 
 It first asks which browser you will use (or pass
-`--browser chrome|playwright` before the path; without a terminal it
+`--browser chrome|playwright` before `--global`; without a terminal it
 takes playwright). Then it copies the commands as `/qa` and `/qa-init` into
-the project's `.claude/commands/` and the agents into `.claude/agents/`,
-adds `context/CONTEXT.md.example` and `qa-output/` to `.gitignore`. For
-playwright only, it also adds `.playwright-mcp/` there and registers
-Playwright in the project's `.mcp.json`; for chrome it writes no server, so
-`npx` never runs and nothing is downloaded.
-`sh install.sh --global` copies into `~/.claude/` instead and writes no
-`.mcp.json`; for playwright it prints the `claude mcp add` line to run. To update: `git pull`, then the same command again; your
+`~/.claude/commands/` and the three agents into `~/.claude/agents/`, so
+every project on the PC has them, and touches no project. Each project
+still needs its own `context/CONTEXT.md`: run `/qa-init` there once. For
+playwright it prints the `claude mcp add` line to run; for chrome it sets
+up no server, so `npx` never runs and nothing is downloaded.
+
+To update: `git pull`, then the same command again; your
 `context/CONTEXT.md` is never touched. To pin a version IT reviewed,
-`git checkout` a tag or commit before running it.
+`git checkout` a tag or commit before running it. To remove: delete
+`~/.claude/commands/qa.md`, `qa-init.md` and `~/.claude/agents/qa-*.md`.
+
+**Into one project only.** `sh ~/manual-qa/install.sh /path/to/project`
+copies the same files into that project's `.claude/`, adds
+`context/CONTEXT.md.example` and `qa-output/` to its `.gitignore`, and for
+playwright adds `.playwright-mcp/` there and registers Playwright in its
+`.mcp.json`. A project copy wins over the global one in that project.
 
 ### Leaving no traces
 
@@ -260,9 +267,8 @@ behind:
    No Playwright: no `npx`, no npm cache or logs (`~/.npm/`), no browser
    download, no `.playwright-mcp/` screenshots. Set up the testing Chrome
    profile as in "Claude in Chrome" below.
-2. **Nothing in the project.** `--global` copies the five files into
-   `~/.claude/commands/` and `~/.claude/agents/` and leaves the project as it
-   is. Or copy them yourself: `commands/run.md` as `qa.md`,
+2. **Nothing in the project.** `--global`, the default above, leaves the
+   project as it is. Or copy them yourself: `commands/run.md` as `qa.md`,
    `commands/init.md` as `qa-init.md`, and `agents/*.md`. Or load the
    plugin for one session only, without installing it:
    `claude --plugin-dir ~/manual-qa` (commands `/qa:run`, `/qa:init`).

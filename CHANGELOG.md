@@ -21,6 +21,10 @@ where the same miss or false alarm happened.
 
 ### Changed
 
+- README and GUIDE give `sh install.sh --global` as the install.sh
+  default: the files go to `~/.claude/` once and every project has `/qa`;
+  a per-project install is the alternative. No script or prompt changed.
+  Run: none - requested by the owner on 2026-10-08.
 - `install.sh` asks for the browser before it copies anything (or takes
   `--browser chrome|playwright`; playwright without a terminal). With
   chrome it writes no Playwright server to `.mcp.json` and no
