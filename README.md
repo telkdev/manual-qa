@@ -236,16 +236,57 @@ git clone https://github.com/telkdev/manual-qa ~/manual-qa
 sh ~/manual-qa/install.sh /path/to/your/project
 ```
 
-It copies the commands as `/qa` and `/qa-init` into the project's
-`.claude/commands/` and the agents into `.claude/agents/`, adds
-`context/CONTEXT.md.example` and the two `.gitignore` lines, and registers
-Playwright in the project's `.mcp.json` (with `Browser: chrome`, delete that
-entry or decline the server when Claude Code asks, and `npx` never runs).
+It first asks which browser you will use (or pass
+`--browser chrome|playwright` before the path; without a terminal it
+takes playwright). Then it copies the commands as `/qa` and `/qa-init` into
+the project's `.claude/commands/` and the agents into `.claude/agents/`,
+adds `context/CONTEXT.md.example` and `qa-output/` to `.gitignore`. For
+playwright only, it also adds `.playwright-mcp/` there and registers
+Playwright in the project's `.mcp.json`; for chrome it writes no server, so
+`npx` never runs and nothing is downloaded.
 `sh install.sh --global` copies into `~/.claude/` instead and writes no
-`.mcp.json`; it prints the `claude mcp add` line to run if you want
-Playwright. To update: `git pull`, then the same command again; your
+`.mcp.json`; for playwright it prints the `claude mcp add` line to run. To update: `git pull`, then the same command again; your
 `context/CONTEXT.md` is never touched. To pin a version IT reviewed,
 `git checkout` a tag or commit before running it.
+
+### Leaving no traces
+
+manual-qa itself sends nothing anywhere and keeps no logs: it is markdown
+prompts, and `install.sh` only copies files. What can leave traces on a
+machine is the rest of the stack. For a PC where nothing should stay
+behind:
+
+1. **Chrome, chosen up front.** `sh ~/manual-qa/install.sh --browser chrome --global`.
+   No Playwright: no `npx`, no npm cache or logs (`~/.npm/`), no browser
+   download, no `.playwright-mcp/` screenshots. Set up the testing Chrome
+   profile as in "Claude in Chrome" below.
+2. **Nothing in the project.** `--global` copies the five files into
+   `~/.claude/commands/` and `~/.claude/agents/` and leaves the project as it
+   is. Or copy them yourself: `commands/run.md` as `qa.md`,
+   `commands/init.md` as `qa-init.md`, and `agents/*.md`. Or load the
+   plugin for one session only, without installing it:
+   `claude --plugin-dir ~/manual-qa` (commands `/qa:run`, `/qa:init`).
+3. **No `.gitignore` change.** `/qa-init` adds its lines to `.gitignore`.
+   Instead, write `context/CONTEXT.md` by hand from `CONTEXT.md.example`,
+   and keep it and the run output out of git locally:
+   `printf 'context/\nqa-output/\n' >> .git/info/exclude`.
+4. **No Claude Code telemetry.** In `~/.claude/settings.json`:
+   ```json
+   { "env": { "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1" },
+     "cleanupPeriodDays": 1 }
+   ```
+   The variable turns off telemetry, error reports and other non-essential
+   traffic; `cleanupPeriodDays` shortens how long session transcripts stay
+   in `~/.claude/projects/`. A policy your IT manages may override both.
+5. **After the run.** Delete `qa-output/` (the plan, findings and
+   screenshots) and the project's folder under `~/.claude/projects/`
+   (the transcripts). To remove manual-qa: the five files from step 2 and
+   `~/manual-qa`.
+
+What stays: the pages, screenshots and diff the agents read are sent to
+the Anthropic API, as in any Claude Code session, under the terms of the
+account you use (an Enterprise or organization account follows your
+company's agreement with Anthropic).
 
 If the project still has the older five-agent qa pipeline, which used the
 same `/qa` and `/qa-init` names, the installer replaces those two files and

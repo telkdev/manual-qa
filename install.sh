@@ -5,11 +5,15 @@
 #   sh install.sh <project-dir>    into <project-dir>/.claude/
 #   sh install.sh --global         into ~/.claude/
 #
+# It asks for the browser first (or takes --browser chrome|playwright before
+# the target; without a terminal, playwright). With chrome nothing for
+# Playwright is written, so npx never runs and nothing is downloaded.
+#
 # Project installs also:
 # - copy CONTEXT.md.example to context/CONTEXT.md.example, replacing an
 #   older copy (it is only a reference; context/CONTEXT.md is never touched);
-# - add qa-output/ and .playwright-mcp/ to .gitignore;
-# - register the Playwright MCP server in .mcp.json. A missing file is
+# - add qa-output/ (and for playwright .playwright-mcp/) to .gitignore;
+# - for playwright, register the Playwright MCP server in .mcp.json. A missing file is
 #   created; an existing one gains the entry through jq, and other servers
 #   are kept. Without jq, the command to run is printed instead.
 set -eu
@@ -17,7 +21,10 @@ set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 MCP_PKG="@playwright/mcp@0.0.79"
 MCP_ADD="claude mcp add playwright -- npx $MCP_PKG --isolated"
-[ $# -eq 1 ] || { echo "usage: sh install.sh <project-dir> | --global" >&2; exit 2; }
+USAGE="usage: sh install.sh [--browser chrome|playwright] <project-dir> | --global"
+BROWSER=""
+if [ $# -ge 2 ] && [ "$1" = "--browser" ]; then BROWSER=$2; shift 2; fi
+[ $# -eq 1 ] || { echo "$USAGE" >&2; exit 2; }
 
 if [ "$1" = "--global" ]; then
   DEST="$HOME/.claude/commands"
@@ -27,6 +34,17 @@ else
   PROJECT=$(CDPATH= cd -- "$1" && pwd)
   DEST="$PROJECT/.claude/commands"
 fi
+
+# Asked before anything is copied, so a chrome install never registers npx.
+if [ -z "$BROWSER" ] && [ -t 0 ]; then
+  printf 'Browser for /qa - chrome (your Chrome, nothing downloaded) or playwright (npx, downloads a browser)? [playwright] '
+  read -r BROWSER || BROWSER=""
+fi
+BROWSER=${BROWSER:-playwright}
+case $BROWSER in
+  chrome|playwright) ;;
+  *) echo "manual-qa: browser must be chrome or playwright, not: $BROWSER" >&2; exit 2 ;;
+esac
 
 # The older five-agent pipeline used the same /qa and /qa-init names. Its two
 # files are replaced below; the rest of it is listed for removal, not removed.
@@ -61,6 +79,12 @@ if [ -n "$OLD" ]; then
   echo "    manual-qa.version && rm -rf qa-phases"
 fi
 
+if [ -z "$PROJECT" ] && [ "$BROWSER" = chrome ]; then
+  echo
+  echo "Browser: chrome - no Playwright registered, nothing to download."
+  echo "next: in a project, /qa-init and pick chrome"
+  exit 0
+fi
 if [ -z "$PROJECT" ]; then
   echo
   echo "Register the browser once for all projects (if 'claude mcp list' shows no playwright):"
@@ -83,7 +107,9 @@ fi
 # saves screenshots, and a `git add -A` would commit them.
 # A .gitignore whose last line has no newline would glue the entry onto that
 # line (node_modules -> node_modulesqa-output/), un-ignoring both.
-for _ig in qa-output/ .playwright-mcp/; do
+_igs="qa-output/"
+[ "$BROWSER" = playwright ] && _igs="$_igs .playwright-mcp/"
+for _ig in $_igs; do
   if ! grep -qx "$_ig" "$PROJECT/.gitignore" 2>/dev/null; then
     if [ -s "$PROJECT/.gitignore" ] && [ -n "$(tail -c 1 "$PROJECT/.gitignore")" ]; then
       printf '\n' >> "$PROJECT/.gitignore"
@@ -92,6 +118,13 @@ for _ig in qa-output/ .playwright-mcp/; do
     echo "added $_ig to $PROJECT/.gitignore"
   fi
 done
+
+if [ "$BROWSER" = chrome ]; then
+  echo
+  echo "Browser: chrome - no Playwright server written to .mcp.json, nothing to download."
+  echo "next: open Claude Code in $PROJECT, then /qa-init and pick chrome"
+  exit 0
+fi
 
 MCP="$PROJECT/.mcp.json"
 if [ ! -e "$MCP" ]; then
