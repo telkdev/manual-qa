@@ -129,18 +129,21 @@ git clone https://github.com/telkdev/manual-qa ~/manual-qa
 sh ~/manual-qa/install.sh /path/to/your/project
 ```
 
-It prints every file it touches:
+It first asks which browser you will use: `chrome` or `playwright`
+(or pass `--browser chrome` before the path). It prints every file it
+touches:
 
 | What | Where |
 | --- | --- |
 | The two commands `/qa` and `/qa-init` | `.claude/commands/` |
 | The three agents (planner, runner, checker) | `.claude/agents/` |
 | An example settings file | `context/CONTEXT.md.example` |
-| Keeps test output out of git | `qa-output/` and `.playwright-mcp/` in `.gitignore` |
-| The Playwright browser | `.mcp.json` (adds an entry, keeps your other servers) |
+| Keeps test output out of git | `qa-output/` in `.gitignore` (and `.playwright-mcp/` for playwright) |
+| The Playwright browser, playwright only | `.mcp.json` (adds an entry, keeps your other servers) |
 
-Using Chrome? Delete the `playwright` entry from `.mcp.json`, or decline
-the server when Claude Code asks: then `npx` never runs.
+With chrome nothing for Playwright is written: `npx` never runs and
+nothing is downloaded. To leave no files in the project and no logs on the
+machine, see "Leaving no traces" in the README.
 
 **A new project?** Run the same `install.sh` command with its path. Or run
 `sh ~/manual-qa/install.sh --global` once: it copies into `~/.claude/` for

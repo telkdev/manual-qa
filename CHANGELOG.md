@@ -21,6 +21,14 @@ where the same miss or false alarm happened.
 
 ### Changed
 
+- `install.sh` asks for the browser before it copies anything (or takes
+  `--browser chrome|playwright`; playwright without a terminal). With
+  chrome it writes no Playwright server to `.mcp.json` and no
+  `.playwright-mcp/` line, so `npx` never runs and nothing is downloaded.
+  README gains "Leaving no traces": chrome, `--global` or
+  `--plugin-dir`, `.git/info/exclude`, Claude Code's telemetry switch and
+  what to delete after a run. No prompt changed. Run: none - requested by
+  the owner on 2026-10-08 for a strict PC that should keep no logs.
 - manual-qa is now a Claude Code plugin named `qa`, and the repository is
   its own local marketplace: `claude plugin marketplace add ./manual-qa`,
   then `claude plugin install qa@manual-qa`. The commands are renamed
