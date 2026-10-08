@@ -55,7 +55,7 @@ stronger model and a clean context, every criterion is covered on purpose,
 and every result is checked by someone who did not make it.
 
 **Breaks that need no spec.** Most expectations must cite the task, a spec
-or the old code. Four kinds of break anyone can point at are filed without
+or the old code. Five kinds of break anyone can point at are filed without
 one, each as S3 unless it blocks a flow. In the lab, the older pipeline
 found the last three in bugs nobody planted (in 7, 4 and 5 runs); the first
 manual-qa version and a plain Claude session found none of them:
@@ -68,7 +68,10 @@ manual-qa version and a plain Claude session found none of them:
   in a screenshot at 800px wide, seen in two fresh loads (Playwright only;
   an ellipsis is not a cut);
 - a message the screen itself proves false, such as an empty list told
-  to "clear the filters" nobody set.
+  to "clear the filters" nobody set;
+- a double submit: one double-click on a create form's submit makes two
+  records. Tried once per run on a form the change or area touches, only
+  on a local host or a form `Remote writes:` lists.
 
 These are filed only on views the change or the area touches, at most one
 of each kind per run. A long-standing one you accept goes under
@@ -81,8 +84,12 @@ The output is two files:
   read), `[!]` bug or `[~]` undecided (with the reason), and a
   `Not covered:` line;
 - `qa-output/latest/findings.md` - one paste-ready bug report per finding:
-  severity, steps, expected with its source, actual, evidence, and in
-  `task:` mode the suspected line.
+  severity, steps, expected with its source, actual, evidence, a screenshot
+  (`qa-output/latest/<id>.png`), and in `task:` mode the suspected line.
+
+In `feature:` mode the plan's table also gets a row per route (page) of the
+area, from the router. A route no check opens is `not covered`, so a
+PASS never hides a page nobody visited.
 
 The reply is one line: `QA: PASS`, `QA: FAIL` or `QA: BLOCKED`, with the
 number of undecided checks and of criteria not covered when there are any,

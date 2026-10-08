@@ -22,8 +22,8 @@ rebuild the old pipeline here.
 
 ## Rules
 
-- **Small is the feature.** `agents/qa-planner.md` stays under 9KB,
-  `agents/qa-runner.md` under 17KB, `agents/qa-checker.md` under 5KB,
+- **Small is the feature.** `agents/qa-planner.md` stays under 9.5KB,
+  `agents/qa-runner.md` under 18KB, `agents/qa-checker.md` under 5.5KB,
   `commands/run.md` under 2KB and
   `commands/init.md` under 4KB (1KB = 1,000 bytes; check with `wc -c`). No
   scripts, no state kept between runs beyond `qa-output/previous/`, no

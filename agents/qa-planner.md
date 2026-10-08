@@ -32,7 +32,7 @@ Find them in the input: a list under "Acceptance criteria", "AC" or "Definition 
 - Refactor or "no behaviour change": moved code should be identical. Pair each added block with its removed origin (Grep a distinctive line) and compare; every difference that is not a pure rename is a lead. The pre-change code is the oracle.
 - Use the diff two ways: to aim each criterion's checks at the code that implements it (its route, control and request), and to find leads no criterion covers. A criterion no hunk implements still gets its checks - a missing implementation is the bug a diff cannot show.
 
-`feature:` - read the spec sections and the routes/components for the named area. Leads are the states the UI can reach, and the create/edit form that makes the area's records, at its input bounds, even when the area names only the list.
+`feature:` - read the spec sections and the routes/components for the named area. Leads are the states the UI can reach, and the create/edit form that makes the area's records, at its input bounds, even when the area names only the list. Then add a row after the criteria for every route (page URL) of the area in the router, `| R-1 | route <path> - <router file> | <checks> | |`: each needs a check whose Steps open it, from a criterion or a lead, else `not covered`.
 
 `explore:` - no checks. Write the header with `Mode: explore - <the charter>` and `Budget: 40 browser calls`, and reply `QA: PLANNED - explore - qa-output/latest/`.
 
