@@ -62,8 +62,8 @@ There are two ways. Both install the same files; pick by the computer.
 - **Your own PC: the plugin.** Install once, every project has it, the
   commands are `/qa:run` and `/qa:init`.
 - **A PC with strict IT policies: `install.sh`.** Copies the files into
-  each project, the commands are `/qa` and `/qa-init`. Needs nothing but
-  `sh`.
+  your user folder once, every project has them, the commands are `/qa`
+  and `/qa-init`. Needs nothing but `sh`.
 
 The rest of this guide writes `/qa:run` and `/qa:init`. With `install.sh`,
 type `/qa` and `/qa-init` instead.
@@ -126,29 +126,30 @@ git clone https://github.com/telkdev/manual-qa ~/manual-qa
 ```
 
 ```bash
-sh ~/manual-qa/install.sh /path/to/your/project
+sh ~/manual-qa/install.sh --global
 ```
 
 It first asks which browser you will use: `chrome` or `playwright`
-(or pass `--browser chrome` before the path). It prints every file it
-touches:
+(or pass `--browser chrome` before `--global`). It prints every file it
+copies:
 
 | What | Where |
 | --- | --- |
-| The two commands `/qa` and `/qa-init` | `.claude/commands/` |
-| The three agents (planner, runner, checker) | `.claude/agents/` |
-| An example settings file | `context/CONTEXT.md.example` |
-| Keeps test output out of git | `qa-output/` in `.gitignore` (and `.playwright-mcp/` for playwright) |
-| The Playwright browser, playwright only | `.mcp.json` (adds an entry, keeps your other servers) |
+| The two commands `/qa` and `/qa-init` | `~/.claude/commands/` |
+| The three agents (planner, runner, checker) | `~/.claude/agents/` |
 
-With chrome nothing for Playwright is written: `npx` never runs and
-nothing is downloaded. To leave no files in the project and no logs on the
-machine, see "Leaving no traces" in the README.
+Every project on the PC now has `/qa` and `/qa-init`, and no project is
+touched. With chrome nothing for Playwright is set up: `npx` never runs and
+nothing is downloaded. With playwright it prints the `claude mcp add` line
+to run once. To leave no logs on the machine, see "Leaving no traces" in
+the README.
 
-**A new project?** Run the same `install.sh` command with its path. Or run
-`sh ~/manual-qa/install.sh --global` once: it copies into `~/.claude/` for
-every project, writes no `.mcp.json`, and prints the `claude mcp add` line
-for Playwright if you want it.
+**A new project?** Nothing to install. Run `/qa-init` there.
+
+**Only in one project?** `sh ~/manual-qa/install.sh /path/to/your/project`
+copies the same files into that project's `.claude/`, adds
+`context/CONTEXT.md.example` and `qa-output/` to its `.gitignore`, and for
+playwright registers Playwright in its `.mcp.json`.
 
 **Upgrading?** `git pull`, then run the install command again. It
 overwrites the command and agent files. Your `context/CONTEXT.md` is never
@@ -655,7 +656,7 @@ Notes:
 | `sign-in failed: <message>` | The test account's values are wrong, or the login page changed |
 | `connect Claude in Chrome in one Chrome profile only ...` | Disconnect the extension in your other profiles, or switch to `Browser: playwright` |
 | `Browser: must be playwright or chrome` | Fix the `Browser:` line in `CONTEXT.md` |
-| `<name> agent missing: install the qa plugin` | Plugin: `claude plugin list` to check `qa@manual-qa` is enabled, then restart. install.sh: run it again for that project |
+| `<name> agent missing: install the qa plugin` | Plugin: `claude plugin list` to check `qa@manual-qa` is enabled, then restart. install.sh: run it again (`--global`, or for that project) |
 | `nothing verified` | No check could pass or fail. Read the `[~]` reasons in `test-plan.md` |
 | Many `[~] ambiguous` | The ticket or spec is vague. Make the criteria concrete, or edit `Expected:` in the plan at the Run / Stop step |
 | A bug you expected is missing | Look in `removed.md` for why it was dropped, and in `Not covered:` in the plan |
