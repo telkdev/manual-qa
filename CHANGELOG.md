@@ -21,6 +21,24 @@ where the same miss or false alarm happened.
 
 ### Changed
 
+- Plugin version 0.8.0, three features taken from the competitor survey
+  of 2026-10-08:
+  - `feature:` route rows (SceneScout's route-coverage contract): the
+    planner adds a table row per route of the area from the router, and
+    the checker marks one no check opens `not covered - route not opened`,
+    counted in the reply's not-covered number.
+  - Double submit, a fifth no-spec break (SceneScout, several others):
+    once per run, on a LOCAL host or a form `Remote writes:` lists, the
+    runner double-clicks a create form's submit; two 2xx writes and two
+    new records are a bug. Chrome's tool list gains `double_click`.
+  - A screenshot per finding (gstack, explore-qa, Sentinel): taken at the
+    second reproduction, `Screenshot: qa-output/latest/<id>.png` in each
+    block, `Screenshot: none` when none was taken.
+  Size limits raised: planner 9.5KB (9,223 bytes), runner 18KB (17,856),
+  checker 5.5KB (5,175). Run: route rows - the 2026-10-06 subtle audit,
+  one run planned no reports check and missed seeded defect 14; double
+  submit and screenshots - none, requested by the owner from the survey.
+  Not benched yet.
 - README and GUIDE give `sh install.sh --global` as the install.sh
   default: the files go to `~/.claude/` once and every project has `/qa`;
   a per-project install is the alternative. No script or prompt changed.

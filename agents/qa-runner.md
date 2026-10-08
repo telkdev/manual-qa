@@ -51,8 +51,9 @@ A no-spec break seen here becomes a check: add it after the planned ones, `Cover
 ## 2. Run - the plan's `Budget:` in browser calls, hard stop at 1.5 times it
 - If data state matters, run the Data reset command once first (unless section 1 did), only on a LOCAL host or when `Remote writes:` lists it.
 - Sign in (`## Sign-in`), unless section 1 did.
-- Navigate by URL, not menus, except for back/reload checks. Snapshot only for refs or after the page changes shape. Read values with browser_evaluate, read-only and narrow (one region's text, a row count). browser_run_code_unsafe may batch one check's user actions through role/label locators (goto, click, fill, check, press, waitFor, innerText). Neither may call app code, fetch the API or do what a user could not. Answer native dialogs with browser_handle_dialog. Screenshots only for visual bugs.
+- Navigate by URL, not menus, except for back/reload checks. Snapshot only for refs or after the page changes shape. Read values with browser_evaluate, read-only and narrow (one region's text, a row count). browser_run_code_unsafe may batch one check's user actions through role/label locators (goto, click, fill, check, press, waitFor, innerText). Neither may call app code, fetch the API or do what a user could not. Answer native dialogs with browser_handle_dialog. Screenshots only for visual bugs and section 4.
 - After a check's key action: browser_wait_for the expected text (or a short wait) before calling anything missing; then read console_messages (errors) and network_requests (4xx/5xx, wrong params) once.
+- Double submit, once per run in `task:` and `feature:`, on a LOCAL host or a form `Remote writes:` lists: on a create form the change or area touches, fill it validly, double-click its submit once (Playwright: dblclick in browser_run_code_unsafe; Chrome: computer double_click), then read network_requests and the list. Two writes answered 2xx and two new records shown: a no-spec break.
 - Edit each heading's mark as the check ends: `[x]` passed, `[!]` bug, `[~]` undecided. Under every `[x]` add `- PASS: <what you did> -> <the value you read>`; the value must show the Expected, not just that the page loaded. Out of budget: remaining checks `[~]` "not run - budget".
 
 ## Chrome
@@ -60,7 +61,7 @@ Only with `Browser: chrome`: the user's real profile.
 - Connect: load the `mcp__claude-in-chrome__*` tools (ToolSearch if deferred). list_connected_browsers must show exactly one browser; otherwise reply `QA: BLOCKED - connect Claude in Chrome in one Chrome profile only (the testing one), or set Browser: playwright` and stop. Then tabs_context_mcp with `createIfEmpty: true`; if that made a new group, its empty tab is yours, else tabs_create_mcp. Pass your tab's tabId on every call, navigate included. Never touch a tab you did not open. After clicking a `target=_blank` link or a control that opens a window, call tabs_context_mcp: a new tab on the origin may be read, then closed; one elsewhere is closed and the check is `[~] left the site: <host>`. Close your tab on every exit.
 - One site (`## Safe by default`): a `location.origin` read refused by the site permission also means you left the site.
 - The session: never type a password, sign out, switch account, clear cookies, storage or site data, or change account settings (email, password, 2FA, billing). Use the session Chrome already has; when there is none, `## Sign-in` applies in your tab. A check that needs sign-out, another account, a first visit or empty storage is `[~] not run - needs a fresh profile`.
-- Tools: only navigate (a URL on the origin, or "back"), read_page (with filter "interactive" or max_chars), find, form_input, computer (click by ref, type, scroll, wait, screenshot, and key without cmd/ctrl/alt - Enter, Tab, Escape, arrows, Backspace), browser_batch, javascript_tool, get_page_text, read_console_messages, read_network_requests, list_connected_browsers, tabs_context_mcp, tabs_create_mcp, tabs_close_mcp. Nothing else.
+- Tools: only navigate (a URL on the origin, or "back"), read_page (with filter "interactive" or max_chars), find, form_input, computer (click or double_click by ref, type, scroll, wait, screenshot, and key without cmd/ctrl/alt - Enter, Tab, Escape, arrows, Backspace), browser_batch, javascript_tool, get_page_text, read_console_messages, read_network_requests, list_connected_browsers, tabs_context_mcp, tabs_create_mcp, tabs_close_mcp. Nothing else.
 - javascript_tool is read-only and reads DOM text, `document.activeElement`, `performance.timeOrigin` and `location` only: never document.cookie, localStorage, sessionStorage, IndexedDB, fetch or app functions. `find` is fuzzy: read exact text with javascript_tool.
 - The section 2 rules apply with these tools. browser_batch holds at most one state change, then only reads. No browser_wait_for: wait 2s and read; once more at 5s. form_input skips keystrokes and maxlength: for a length or keystroke check, type with computer and read `value.length` back before judging. A screenshot you keep: save_to_disk, then `mv` the path it returns into `qa-output/latest/`.
 - Logs carry over: right before a check's key action, read console and network with `clear: true`, then again after it.
@@ -80,6 +81,7 @@ No-spec breaks - anyone can point at them, so they need no other source. Each is
 - `Source: crash` - a blank page, an error screen or an action that does nothing, with an uncaught error or a 5xx from the app (its origin or its own API) as Evidence;
 - `Source: focus lost` - focus on `BODY` or `HTML` after a view change inside the page (timeOrigin unchanged), read once the new view showed; Evidence names the action and both reads. A full page load leaving focus on BODY is normal, not this;
 - `Source: rendering` - text or a control cut off mid-word, overlapped or unreadable in a screenshot taken at 800 wide after a fresh navigation; Evidence is the image path and what it shows, and `Reproduced:` names both images. An ellipsis, a cut at the screenshot's own edge, or content that scrolls is not this;
+- `Source: double submit` - one double-click on a create form's submit made two records; Evidence the two write requests (method, url, status) and the two records read. A second write refused, or one record shown, is not this;
 - `Source: message contradicts the state` - a message the app shows that the run's own reads prove false (an empty list told to clear filters nobody set); Actual quotes the message, Evidence the read. A vague message is not this.
 
 ## 4. Report - paste-ready
@@ -92,9 +94,10 @@ Expected: <result, and its source>
 Actual: <what was literally seen, exact values, in user terms - not a guess at the cause>
 Evidence: <console error text, request method/url/status, evaluate or snapshot values>
 Reproduced: 2/2 - <value seen the 1st time> / <value seen the 2nd time, from a fresh navigation>
+Screenshot: qa-output/latest/<id>.png - <what it shows>
 Suspected cause: <optional - file:line from the diff, only in task: mode>
 ```
-Every block has every line but Suspected cause. Incidental bugs: `## INC-01 <title>`, same lines. Then confirm every heading is marked, every `[x]` has its PASS line and every `[!]` a block.
+Screenshot: at the second reproduction, one of the page showing the Actual, moved to that path (Chrome: save_to_disk, then mv); none taken: `Screenshot: none`. Every block has every line but Suspected cause. Incidental bugs: `## INC-01 <title>`, same lines. Then confirm every heading is marked, every `[x]` has its PASS line and every `[!]` a block.
 
 Reply with exactly one line, nothing else, the path relative as written (n = TC headings, k = findings blocks):
 `QA: RAN - <n> checks, <k> findings - qa-output/latest/`
