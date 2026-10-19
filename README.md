@@ -315,7 +315,7 @@ in CONTEXT.md. To switch later, edit that line.
 | browser | a fresh, isolated profile every session | your real Chrome, through the extension |
 | sign-in | you sign in in its window, once per Claude Code session, or a test account from env | uses the session already signed in, or you sign in in its tab |
 | your cookies | never seen | used, never read, cleared or changed |
-| measured in the lab | yes | no - the lab cannot drive Chrome |
+| measured in the lab | yes | no - the lab cannot drive Chrome; one working run reported by hand |
 
 ### Playwright MCP
 
@@ -504,10 +504,21 @@ The false-alarm rates cannot be told apart. The single-agent version that
 followed ran on the blind task only: 10/10 in 2 runs at $0.18-0.25, and
 0 false alarms at $0.14-0.19 in the 2 clean runs after the ambiguity rule.
 On the feature audit, a plain Claude session with no special prompt also
-found 11/15, for less. The three-stage version (with the Opus planner and
-acceptance-criteria coverage), the breadth rules and the Chrome browser are
-not measured yet. Lab cells have 1-11 runs, and there is
-no real-repository data yet.
+found 11/15, for less.
+
+The three-stage version (planner, runner, checker) was measured on
+2026-10-06, three runs a cell:
+
+| scenario | three-stage manual-qa | plain Claude session |
+| --- | --- | --- |
+| a task written blind, 5 planted defects | 15/15, no false alarm, about $0.95 a run | - |
+| clean run, nothing planted | 0 findings in 2 runs | - |
+| feature audit, subtle set | 14/15, no false alarm, $1.00-1.16 | 12/15, $0.83-1.40 |
+
+Three runs a cell is too few to call a two-bug gap settled. Version 0.8.0
+(route rows, double submit, a screenshot per finding) is not measured
+yet, nor is Chrome in the lab; Chrome has one working run reported by
+hand. There is no adjudicated real-repository data yet.
 
 The pipeline is broader in a feature audit: it also reported minor focus,
 narrow-viewport and empty-state issues. `feature:` stays inside the area

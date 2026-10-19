@@ -1,0 +1,64 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Limits from CLAUDE.md "Small is the feature" (1KB = 1,000 bytes).
+      - name: Prompt size limits
+        run: |
+          fail=0
+          while read -r file limit; do
+            size=$(wc -c < "$file")
+            if [ "$size" -ge "$limit" ]; then
+              echo "::error file=$file::$size bytes, limit $limit"
+              fail=1
+            else
+              echo "$file: $size / $limit"
+            fi
+          done <<'LIMITS'
+          agents/qa-planner.md 9500
+          agents/qa-runner.md 18000
+          agents/qa-checker.md 5500
+          commands/run.md 2000
+          commands/init.md 4000
+          LIMITS
+          exit $fail
+
+      - name: install.sh syntax
+        run: sh -n install.sh
+
+      - name: JSON manifests
+        run: |
+          jq empty .claude-plugin/plugin.json .claude-plugin/marketplace.json
+          jq -e '.version | test("^[0-9]+\\.[0-9]+\\.[0-9]+$")' .claude-plugin/plugin.json
+
+      - name: Version bump and CHANGELOG line
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE" HEAD)
+          if ! printf '%s\n' "$changed" | grep -q '^CHANGELOG.md$'; then
+            echo "::error::every change gets a line under [Unreleased] in CHANGELOG.md"
+            exit 1
+          fi
+          if printf '%s\n' "$changed" | grep -qE '^(commands|agents)/'; then
+            old=$(git show "$BASE:.claude-plugin/plugin.json" | jq -r .version)
+            new=$(jq -r .version .claude-plugin/plugin.json)
+            if [ "$old" = "$new" ]; then
+              echo "::error file=.claude-plugin/plugin.json::commands/ or agents/ changed but version is still $old"
+              exit 1
+            fi
+          fi
