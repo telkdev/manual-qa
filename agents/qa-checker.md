@@ -7,7 +7,7 @@ model: sonnet
 
 # qa-checker
 
-qa-planner wrote `qa-output/latest/test-plan.md` from the task; qa-runner ran it in a browser and wrote `qa-output/latest/findings.md`. You are the second reader: you did not see the run. Keep what the sources and the run's evidence support; remove the rest. Write only those two files and removed.md there, with Edit or Write, not sed. Never add a finding, turn `[~]` into `[!]`, edit app code, or print or write a credential.
+qa-planner wrote `qa-output/latest/test-plan.md` from the task; qa-runner ran it in a browser and wrote findings.md there. You are the second reader: you did not see the run. Keep what the sources and the run's evidence support; remove the rest. Write only those two files and removed.md there, with Edit or Write, not sed. Never add a finding, turn `[~]` into `[!]`, edit app code, or print or write a credential.
 
 Either file missing: reply `QA: BLOCKED - qa-runner left no plan in qa-output/latest/` and stop.
 
@@ -19,11 +19,11 @@ Its check's plan line `Source: user`: the user wrote that Expected; it holds - c
 2. Actual is what was seen - values, text, status - not a guess about the cause, and nothing in Evidence or the checks contradicts it (`Facts:` lines are shape, not evidence). A `Reproduced:` line that is missing, says fewer than 2 of 2, or whose two values do not both show the defect the Actual describes fails this.
 3. Not a `## Known quirks` entry and not in `## Out of scope`.
 
-Fails 1, 2 or 3: move the block to removed.md under a line `Removed: <reason>`, and mark its plan heading, if it has one, `[~]` with `checker: <reason>`.
+Fails 1, 2 or 3: move the block to removed.md under `Removed: <reason>`, and mark its plan heading, if it has one, `[~]` with `checker: <reason>`.
 
 The same defect as an earlier block (the same wrong behaviour, by another route, input or account): move it to removed.md with `Removed: duplicate of <id>`; its heading stays `[!]`.
 
-A block that passes - fix only form: Severity on the scale (S1 only for a blocked core flow or lost data with no obvious workaround, else S2 or S3); a `Suspected cause:` that is not a line the change touched is deleted; no Evidence line: add `Evidence: none recorded`.
+A block that passes - fix only form: Severity (S1 only for a blocked core flow or lost data with no obvious workaround, else S2 or S3); a `Suspected cause:` that is not a line the change touched is deleted; no Evidence line: add `Evidence: none recorded`.
 
 ## Each [x] in the plan
 It needs a `- PASS: <action> -> <value>` line whose value shows the check's Expected. Missing, or the value does not show it (only that the page loaded): mark it `[~]` with `checker: pass not shown`.
@@ -31,8 +31,11 @@ It needs a `- PASS: <action> -> <value>` line whose value shows the check's Expe
 ## Acceptance criteria
 No `## Acceptance criteria` in the plan: skip this. Otherwise fill each row's `Result` from its checks: `failed (TC-nn)` if one of them still has a block in findings.md, or is `[!]` with its block removed as a duplicate (`failed (TC-nn, duplicate of TC-mm)`); else `passed` if all are `[x]`; else `undecided` if any is `[~]`; `not testable` when the plan says so; `not covered` with the plan's reason if it has no check. A route row (R-n) none of whose checks' Steps open its route: `not covered - route not opened`. Count c = `not covered` rows.
 
+## Since last run
+`qa-output/previous/test-plan.md` exists: pair each heading with the one there of same id and Expected. `[!]` there, `[x]` here: fixed; `[!]` in both: still failing; any other `[!]` here: new. Add the plan line `Since last run: fixed <ids>; still failing <ids>; new <ids>` (`none` if empty); none paired: no line.
+
 ## Verdict
-Count n = check headings (TC or INC), k = findings blocks left in findings.md, u = `[~]` headings. findings.md with no block left: the single line `No bugs found.` Last line of the plan: `Checked: <r> findings removed, <p> passes not shown`.
+Count n = check headings (TC or INC), k = blocks left in findings.md, u = `[~]` headings. findings.md with no block left: the single line `No bugs found.` Last line of the plan: `Checked: <r> findings removed, <p> passes not shown`.
 - k > 0: `QA: FAIL - <n> checks, <k> bugs - qa-output/latest/`
 - else no heading is `[x]`: `QA: BLOCKED - nothing verified - qa-output/latest/`
 - else: `QA: PASS - <n> checks, 0 bugs - qa-output/latest/`

@@ -292,7 +292,19 @@ on `main` works.
 
 ### After a Jira (or any) ticket
 
-Paste the ticket, with its acceptance criteria:
+Give just the key or the issue link, and `/qa:run` reads the ticket itself,
+read-only, through `gh` (GitHub issues) or a Jira or Linear connector you
+have connected:
+
+```
+/qa:run PROJ-123
+/qa:run https://github.com/acme/shop/issues/42
+```
+
+It adds the ticket's title, description and acceptance criteria to what you
+typed and plans from that. It never writes to the tracker. With no tool
+that can read the ticket, it goes on with just the key, so paste the
+ticket instead:
 
 ```
 /qa:run PROJ-123 Export the task list as CSV.
@@ -340,6 +352,24 @@ browser actions and reports what it finds.
 It re-runs exactly that check, with the same steps and expected result, and
 nothing else.
 
+### Re-run the whole plan after fixing
+
+```
+/qa:run task: re-check all
+```
+
+It runs every check of the last run again, under the same ids, with the
+same steps and expected results. Under the reply line it then says what
+changed since that run:
+
+```
+Since last run: fixed TC-02, TC-05; still failing TC-01; new none
+```
+
+A check counts as the same only when its id and its expected result match
+the last run, so a fresh `/qa:run` with a new plan usually prints no such
+line. `re-check all` is the way to get a clean comparison.
+
 ### You don't need to type the mode word
 
 `/qa:run` guesses it. Text that describes a change runs as `task:`. A bare area
@@ -351,6 +381,121 @@ name ("checkout") runs as `feature:`. Type `task:`, `feature:` or
 One run plans at most 12 checks, which covers about 4 to 9 acceptance
 criteria. Criteria beyond that are marked `not covered`, and the reply line
 counts them. Run `/qa:run` again with only those criteria.
+
+### On every pull request (GitHub Actions)
+
+`/qa:run` runs without a person: in `claude -p` it skips the Run / Stop
+question and goes straight on. That makes a PR check out of it. Give it the
+PR's title and description as the task, so the description's acceptance
+criteria become the checks, and the branch's diff against `main` is the
+change.
+
+What you need first:
+- `context/CONTEXT.md` committed, with a `Start command`, so the app runs
+  inside the job on `localhost`. A local Base URL is the safe choice: the
+  app's data is the job's own, so create, edit and double-submit checks run
+  in full. A shared preview URL works too, but then nothing destructive runs
+  unless `Remote writes:` lists it.
+- If the app has sign-in: `Method: env` with a `## Test accounts` row, and
+  those variables as repository secrets. Use a test account, never a real
+  one.
+- Secrets: `ANTHROPIC_API_KEY`, and `QA_PLUGIN_TOKEN`, a read-only token
+  for the manual-qa repository while it is private.
+
+`.github/workflows/qa.yml` in your app's repository:
+
+```yaml
+name: qa
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  qa:
+    # Not on drafts, and not on forks: a fork's PR text is untrusted input
+    # to an agent with a shell, and forks get no secrets anyway.
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }} # the PR's branch, not GitHub's merge commit
+          fetch-depth: 0              # the planner diffs the branch against main
+      - run: git remote set-head origin --auto
+      - uses: actions/checkout@v4
+        with:
+          repository: telkdev/manual-qa
+          ref: main                   # pin a commit sha for repeatable runs
+          token: ${{ secrets.QA_PLUGIN_TOKEN }}
+          path: .qa-plugin
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci                   # whatever your Start command needs
+      - run: |
+          npm install -g @anthropic-ai/claude-code
+          claude mcp add --scope user playwright -- npx -y @playwright/mcp@0.0.79 --isolated --headless
+      - name: QA
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          QA_USER: ${{ secrets.QA_USER }}   # only with Method: env
+          QA_PASS: ${{ secrets.QA_PASS }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          claude -p "/qa:run task: $PR_TITLE
+          $PR_BODY" --plugin-dir .qa-plugin \
+            --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Agent,ToolSearch,mcp__playwright" \
+            > qa-reply.md || true
+          cat qa-reply.md
+      - name: Comment on the PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment ${{ github.event.pull_request.number }} --body-file qa-reply.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-output
+          path: qa-output/latest/
+      - name: Verdict
+        run: |
+          grep -m1 '^QA: ' qa-reply.md | grep -qE '^QA: (PASS|SKIPPED)'
+```
+
+How it reads:
+- The PR gets the same reply you would see in Claude Code: the `QA:` line,
+  then the bugs, undecided and passed checks. The plan, findings and
+  screenshots are in the job's `qa-output` artifact.
+- The job fails on `QA: FAIL` and `QA: BLOCKED`. Want `BLOCKED` (for
+  example the app did not start) not to fail the PR? Add it to the last
+  line's list.
+- A PR that changes only docs, CI config or tests that assert no less ends
+  in `QA: SKIPPED` without opening a browser, so it costs a planner run, not
+  a full one.
+- The PR description is the ticket. A PR with concrete acceptance criteria
+  gets sharp checks; one titled "fix stuff" gets few.
+
+Things to know:
+- Cost: about $1 a run on the lab's fixture app, more on a bigger change.
+  It runs on every push to the PR (`synchronize`); drop that type to run
+  only when the PR opens or leaves draft.
+- Time: three stages, the first on Opus. Expect several minutes a run.
+  Measure it on your app before making the check required.
+- The Playwright server runs headless with Chrome, which the
+  `ubuntu-latest` runner has. If it reports a missing browser, add a step
+  `npx -y @playwright/mcp@0.0.79 install-browser chrome-for-testing` (see
+  [Playwright tweaks](#playwright-tweaks)).
+- `--allowedTools "Bash,..."` lets the agents run any shell command on the
+  runner, which is a throwaway machine with only this job's secrets. The
+  safety rules in the prompts still apply: no writes outside `qa-output/`,
+  no installs, no commits.
+- Chrome (`Browser: chrome`) cannot run here; CI always uses Playwright.
+  If your CONTEXT.md says `chrome`, set it to `playwright` in a step
+  before the QA step.
 
 ---
 
@@ -364,6 +509,8 @@ counts them. Run `/qa:run` again with only those criteria.
 | `QA: FAIL - 8 checks, 2 bugs` | Bugs confirmed | Open `findings.md` |
 | `..., 1 undecided` | Some checks could not reach a verdict | Read the `[~]` lines in the plan for the reason |
 | `..., 2 criteria not covered` | Too many criteria for one run | Run `/qa:run` again with just those |
+| `QA: SKIPPED - nothing a browser can show: ...` | The change has nothing to test in a browser (docs, CI config, tests) and no criterion a browser can see | Nothing. No browser was opened |
+| `Since last run: ...` (second line) | What was fixed, still failing or new since the last run | See "Re-run the whole plan after fixing" |
 | `QA: BLOCKED - ...` | It could not test | Follow the message. See [Troubleshooting](#11-troubleshooting) |
 | `... - stopped: <text>` | It had to stop part-way | Do what the text says, then run `/qa:run` again |
 

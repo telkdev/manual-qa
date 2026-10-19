@@ -13,7 +13,9 @@ README is the full reference.
 /qa:run <what you just changed>           after a coding task - the main use
 /qa:run feature: <area>                   no diff: test an area against its spec
 /qa:run explore: <charter>                exploratory session, no upfront plan
+/qa:run PROJ-123                          read the ticket (gh, Jira or Linear) and test it
 /qa:run task: re-check TC-02              re-run one finding from the last run
+/qa:run task: re-check all                re-run the last plan, say what got fixed
 /qa:init                              draft or check context/CONTEXT.md
 ```
 
@@ -94,6 +96,14 @@ PASS never hides a page nobody visited.
 The reply is one line: `QA: PASS`, `QA: FAIL` or `QA: BLOCKED`, with the
 number of undecided checks and of criteria not covered when there are any,
 and what to do when a Chrome run had to stop part-way. The previous run is kept in `qa-output/previous/`.
+When checks of this run match the last run's by id and expected result
+(always after `task: re-check all`), a second line says
+`Since last run: fixed ...; still failing ...; new ...`. A `task:` whose
+change and criteria hold nothing a browser can show (only docs, CI config
+or tests) ends in `QA: SKIPPED` before any browser opens. It runs in CI
+too: the [guide](docs/GUIDE.md#on-every-pull-request-github-actions) has a
+GitHub Actions workflow that tests every pull request against its
+description.
 Findings the checker took out are in `qa-output/latest/removed.md`.
 
 **`/qa:run` runs in its own contexts.** The command only starts the three
@@ -125,7 +135,11 @@ the one exception.
 
 ## After a Jira ticket
 
-Paste the ticket after `/qa:run`: its key, summary and acceptance criteria.
+`/qa:run PROJ-123` or `/qa:run <issue URL>`, with no criteria after it,
+reads the ticket first: GitHub issues through `gh`, Jira and Linear through
+a connector you have connected. It is read-only and adds the title,
+description and acceptance criteria to your prompt. Without such a tool,
+paste the ticket after `/qa:run`: its key, summary and acceptance criteria.
 
 ```
 /qa:run PROJ-123 Export the task list as CSV.

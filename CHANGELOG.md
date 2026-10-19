@@ -21,6 +21,35 @@ where the same miss or false alarm happened.
 
 ### Changed
 
+- Plugin version 0.9.0, three features from the competitor research of
+  2026-10-19 (`research/competitors-and-ideas-2026-10-19.md` in the
+  project files), each one a gap against Expect, tester.army, QA.tech or
+  Builder's review agent:
+  - `Since last run:` - the checker pairs each check with the previous
+    run's check of the same id and Expected and adds a plan line `fixed
+    ...; still failing ...; new ...`, which `/qa:run` prints under the
+    verdict; nothing paired, no line. `task: re-check all` re-runs every
+    check of the last run under its old id, so the pairing is exact.
+  - `QA: SKIPPED` - a `task:` whose criteria no browser can see and whose
+    diff has no lead (docs, CI config, tests asserting no less) ends after
+    the planner, with no browser. Meant for PR runs, so a docs-only PR
+    costs a planner call, not a run.
+  - Ticket by key - a prompt that starts with a ticket key (not TC-/INC-)
+    or an issue URL and has no criteria: `/qa:run` reads the ticket
+    read-only through `gh` or a Jira/Linear tool and appends its title,
+    description and criteria. Done in the command, as the planner has no
+    MCP tools and connector names differ per install.
+  - GUIDE: "On every pull request", a GitHub Actions workflow that runs
+    `/qa:run task: <PR title and body>` headless, comments the reply on the
+    PR and fails on FAIL or BLOCKED. Documentation, not a plugin script.
+  No limit raised: planner 9,489 bytes, checker 5,466, run.md 1,997, by
+  rewording (the checker's intro and form rules, run.md's description,
+  plan-opening and stop lines). Run: none - requested by the owner on
+  2026-10-19 from the research. Not benched yet. Lab tests to run: held-out
+  bulk x3 and clean x2 as usual; held-out, then fix two seeded bugs and
+  `re-check all` (the line must name exactly those two as fixed); a
+  docs-only commit that must end SKIPPED; the subtle set given as a ticket
+  key instead of pasted text, scoring the same.
 - Plugin version 0.8.0, three features taken from the competitor survey
   of 2026-10-08:
   - `feature:` route rows (SceneScout's route-coverage contract): the

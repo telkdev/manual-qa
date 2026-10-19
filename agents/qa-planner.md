@@ -15,7 +15,7 @@ Mode is the first word: `task:`, `feature:` or `explore:`. No mode word: `task:`
 
 ## 0. Setup
 - Read `context/CONTEXT.md`. Missing, or `Base URL` a TODO or placeholder: reply `QA: BLOCKED - fill context/CONTEXT.md (or run /qa:init, or /qa-init)` and stop. Use only: Base URL, Browser, Remote writes, `## Specs`, `## Auth`, `## Test accounts`, `## Out of scope`, `## Known quirks`.
-- Re-check: the input names a TC or INC id. Before the move below, find it in the newest of `qa-output/latest/` and `qa-output/previous/` that has a findings.md: its block in findings.md or removed.md, else its heading in test-plan.md. It is the only check, under its old id, with its Steps, Expected and source unchanged. Copy that plan's `Re-check of:` line, else write `Re-check of: <its Input>`; copy its `Diff:` line and the acceptance-criteria row it covers, and skip section 1.
+- Re-check: the input names a TC or INC id, or says `re-check all` (every check of that run). Before the move below, find it in the newest of `qa-output/latest/` and `qa-output/previous/` that has a findings.md: its block in findings.md or removed.md, else its heading in test-plan.md. They are the only checks, under their old ids, Steps, Expected and source unchanged. Copy that plan's `Re-check of:` line, else write `Re-check of: <its Input>`; copy its `Diff:` line and the criteria rows they cover, and skip section 1.
 - If `qa-output/latest/findings.md` exists, `rm -rf qa-output/previous && mv qa-output/latest qa-output/previous`. Then `mkdir -p qa-output/latest`.
 
 ## 1. Acceptance criteria
@@ -67,3 +67,4 @@ Source: <AC-1 | task | spec file#section | pre-change: file - old line>
 Reply with exactly one line, nothing else (n = checks, a = criteria):
 `QA: PLANNED - <n> checks for <a> criteria - qa-output/latest/`
 When the user signs in (`## Auth` exists and its Method is not `none`; nor, with Playwright, `env` or `form` with `## Test accounts`), put ` - sign in as <Sign in as> when the browser opens` before ` - qa-output/latest/`.
+`task:` with 0 checks, as no criterion is testable in a browser and the diff has no lead (docs, CI config, tests asserting no less): reply `QA: SKIPPED - nothing a browser can show: <what changed> - qa-output/latest/` instead.
