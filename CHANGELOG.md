@@ -42,14 +42,38 @@ where the same miss or false alarm happened.
   - GUIDE: "On every pull request", a GitHub Actions workflow that runs
     `/qa:run task: <PR title and body>` headless, comments the reply on the
     PR and fails on FAIL or BLOCKED. Documentation, not a plugin script.
-  No limit raised: planner 9,489 bytes, checker 5,466, run.md 1,997, by
+  No limit raised: planner 9,489 bytes, checker 5,499, run.md 1,998, by
   rewording (the checker's intro and form rules, run.md's description,
-  plan-opening and stop lines). Run: none - requested by the owner on
-  2026-10-19 from the research. Not benched yet. Lab tests to run: held-out
-  bulk x3 and clean x2 as usual; held-out, then fix two seeded bugs and
-  `re-check all` (the line must name exactly those two as fixed); a
-  docs-only commit that must end SKIPPED; the subtle set given as a ticket
-  key instead of pasted text, scoring the same.
+  plan-opening and stop lines). Requested by the owner on 2026-10-19 from
+  the research. Run: mq on 2026-10-19 at this branch, every finding
+  adjudicated by hand, Playwright on the container's Chromium
+  (`BENCH_MCP_ARGS=--executable-path`):
+  - `e3-lite-heldout-bulk` x3: 5/5 each, 15/15, no false alarm,
+    $0.72-0.96 a run; `e0-lite-heldout-bulk` x2: 0 findings, $0.86.
+  - `e3-lite-subtle` x3: 4, 5, 5 = 14/15 (run 1 missed 12, the
+    500-character boundary, the fixture's hardest defect at 36/47 over all
+    runs), no false alarm, one real unplanted bug (the empty account's list
+    says "No tasks match your search" with no search or filter), two
+    second-site reports of 11 counted as duplicates, $0.96-1.13 a run.
+    0.8.0 the same day: 15/15 - a one-bug gap in three runs, noise.
+  - Re-check: subtle run with 13 and 14 fixed in a commit, then
+    `task: re-check all`: same 12 ids, and the first try printed
+    `fixed none; still failing none` - the re-check copies each Expected
+    from its findings block, so pairing by Expected failed. Fixed here:
+    with `Re-check of:` the pairing is by id alone. Second try: `fixed
+    TC-04, TC-08; still failing TC-02, TC-03, TC-06, TC-07, TC-10`,
+    exactly right, $0.82.
+  - Skip: a README-only commit with `task: Docs: point the README at
+    SPEC.md` ended `QA: SKIPPED` after the planner, no browser, $0.16.
+  - Ticket by key: not testable here - no Jira or Linear connection, and
+    `gh issue view` is refused in this container. `/qa:run TASK-114`
+    with no tool went on with the key alone and planned from the code
+    (3 bugs, all seeded), so the fallback does not break a run.
+  - The first trim dropped `if found` from run.md's `code <plan>`, and
+    the headless reply then complained that `code` is missing; restored.
+  Double submit ran in all 3 subtle runs (create form; one POST, no
+  bug), never in held-out, whose change has no create form. Screenshots
+  on 14/32 findings.
 - Plugin version 0.8.0, three features taken from the competitor survey
   of 2026-10-08:
   - `feature:` route rows (SceneScout's route-coverage contract): the

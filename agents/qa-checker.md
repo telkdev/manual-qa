@@ -32,7 +32,7 @@ It needs a `- PASS: <action> -> <value>` line whose value shows the check's Expe
 No `## Acceptance criteria` in the plan: skip this. Otherwise fill each row's `Result` from its checks: `failed (TC-nn)` if one of them still has a block in findings.md, or is `[!]` with its block removed as a duplicate (`failed (TC-nn, duplicate of TC-mm)`); else `passed` if all are `[x]`; else `undecided` if any is `[~]`; `not testable` when the plan says so; `not covered` with the plan's reason if it has no check. A route row (R-n) none of whose checks' Steps open its route: `not covered - route not opened`. Count c = `not covered` rows.
 
 ## Since last run
-`qa-output/previous/test-plan.md` exists: pair each heading with the one there of same id and Expected. `[!]` there, `[x]` here: fixed; `[!]` in both: still failing; any other `[!]` here: new. Add the plan line `Since last run: fixed <ids>; still failing <ids>; new <ids>` (`none` if empty); none paired: no line.
+With `qa-output/previous/test-plan.md`, pair each heading with the one there of same id when this plan has `Re-check of:` or the same Expected. `[!]` there, `[x]` here: fixed; `[!]` in both: still failing; any other `[!]` here: new. Plan line: `Since last run: fixed <ids>; still failing <ids>; new <ids>` (`none` if empty); none paired: no line.
 
 ## Verdict
 Count n = check headings (TC or INC), k = blocks left in findings.md, u = `[~]` headings. findings.md with no block left: the single line `No bugs found.` Last line of the plan: `Checked: <r> findings removed, <p> passes not shown`.
