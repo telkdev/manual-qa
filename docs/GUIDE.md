@@ -2,7 +2,7 @@
 
 This guide walks you through setting up manual-qa, running it, and reading
 what it tells you. For the full reference (every rule, the lab numbers,
-browser flags), see the [README](../README.md).
+browser flags), see the [reference](REFERENCE.md).
 
 ## What it is, in one minute
 
@@ -142,7 +142,7 @@ Every project on the PC now has `/qa` and `/qa-init`, and no project is
 touched. With chrome nothing for Playwright is set up: `npx` never runs and
 nothing is downloaded. With playwright it prints the `claude mcp add` line
 to run once. To leave no logs on the machine, see "Leaving no traces" in
-the README.
+the [reference](REFERENCE.md#leaving-no-traces).
 
 **A new project?** Nothing to install. Run `/qa-init` there.
 

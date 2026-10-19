@@ -28,12 +28,15 @@ by hand:
 
 ### Changed
 
-- README rewritten around how a run works, with mermaid diagrams: the
-  mode choice, the three stages and what passes between them, the
-  planner's diff range and `QA: SKIPPED` exit, the runner's bug gate, the
-  checker's review, how a run ends, and the GitHub Actions PR check from
-  the guide. Facts unchanged; duplicated passages folded into the stage
-  sections. No prompt changed.
+- README cut to a short overview (what it does, the commands, one mermaid
+  diagram of the three stages, install, safety) at the owner's request:
+  it read as too big. The full reference moved to `docs/REFERENCE.md`,
+  rewritten around how a run works, with mermaid diagrams of the mode
+  choice, the stages and what passes between them, the planner's diff
+  range and `QA: SKIPPED` exit, the runner's bug gate, the checker's
+  review, how a run ends, and the GitHub Actions PR check from the guide.
+  Facts unchanged. GUIDE and install.sh point at the reference. No prompt
+  changed.
   Run: none - documentation only, requested by the owner on 2026-10-19.
 - The 0.8.0 measurement above; CLAUDE.md and README carry it.
 - Chrome: the owner reports a working `/qa:run` with `Browser: chrome` on
