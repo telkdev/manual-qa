@@ -1,13 +1,36 @@
 # manual-qa
 
-Manual QA for web apps, done by Claude Code in a real browser: the
-[Playwright MCP server](https://github.com/microsoft/playwright-mcp) by
-default, or [Claude in Chrome](https://claude.com/chrome). It comes as two
-slash commands and three subagents, about 35KB of prompt in all, with no
-scripts or dependencies.
+Manual QA for web apps, done by Claude Code in a real browser. You say what
+you changed, or paste a ticket; it plans the checks a careful tester would
+run, clicks through your app, has every result re-read by a second agent,
+and answers with one line: `QA: PASS`, `QA: FAIL`, `QA: BLOCKED` or
+`QA: SKIPPED`, with paste-ready bug reports behind it.
+
+The browser is the [Playwright MCP server](https://github.com/microsoft/playwright-mcp)
+by default, or your own Chrome through [Claude in Chrome](https://claude.com/chrome).
+manual-qa itself is two slash commands and three subagents, about 39KB of
+markdown prompts, with no scripts or dependencies.
 
 New here? Start with the step-by-step [user guide](docs/GUIDE.md). This
-README is the full reference.
+README explains how it works and is the full reference.
+
+- [Commands](#commands)
+- [How a run works](#how-a-run-works)
+  - [1. qa-planner: the test design](#1-qa-planner-the-test-design)
+  - [2. qa-runner: the browser](#2-qa-runner-the-browser)
+  - [3. qa-checker: the second reader](#3-qa-checker-the-second-reader)
+  - [How a run ends](#how-a-run-ends)
+- [What you get](#what-you-get)
+- [After a Jira ticket](#after-a-jira-ticket)
+- [On every pull request](#on-every-pull-request)
+- [Install](#install)
+- [Choosing the browser](#choosing-the-browser)
+- [Signing in](#signing-in)
+- [context/CONTEXT.md](#contextcontextmd)
+- [What it will not do](#what-it-will-not-do)
+- [Measured](#measured)
+
+## Commands
 
 ```
 /qa:run <what you just changed>           after a coding task - the main use
@@ -16,45 +39,176 @@ README is the full reference.
 /qa:run PROJ-123                          read the ticket (gh, Jira or Linear) and test it
 /qa:run task: re-check TC-02              re-run one finding from the last run
 /qa:run task: re-check all                re-run the last plan, say what got fixed
-/qa:init                              draft or check context/CONTEXT.md
+/qa:init                                  draft or check context/CONTEXT.md
 ```
 
-One command does all of it. The first word picks the mode, and you can
-leave it out: text that describes a change runs as `task:`, a bare area
-name runs as `feature:`, and `/qa:run` with nothing after it asks what to
-test: your uncommitted changes, the main flows, or what you type. Write `task:`, `feature:` or `explore:` only when you
-want to be sure.
+With the `install.sh` copy instead of the plugin, the commands are `/qa`
+and `/qa-init`.
 
-A run has three stages, each in its own context:
+The first word picks the mode, and you can leave it out: text that
+describes a change runs as `task:`, a bare area name runs as `feature:`,
+and `/qa:run` with nothing after it asks what to test: your uncommitted
+changes, the main flows, or what you type. Write `task:`, `feature:` or
+`explore:` only when you want to be sure.
 
-1. **`qa-planner`** (Opus, no browser) is the test designer. It reads the
-   ticket or task, its acceptance criteria, the change (`git diff`) and the
-   specs, and writes the plan: every acceptance criterion gets its own
-   checks - one for what it states, and one for its edge when something
-   fixes the edge's result - and the free slots go to risky changes no
-   criterion covers. Every check has an
-   exact expected result and a source: the criterion, a spec, or the code
-   before the change. For `task:` and `feature:`, `/qa:run` then stops and asks
-   Run / Stop, so you can read or edit `qa-output/latest/test-plan.md`
-   first; an expected result you change takes `Source: user`. `explore:`,
-   and a session that cannot ask (`claude -p`), run straight on.
-2. **`qa-runner`** (Sonnet, browser) is the tester. It walks the affected
-   flows once without writing anything, fits each check's steps to the real
-   page, and runs the plan. It never changes what a check expects. It files
-   a bug only when it reproduced it twice, recording the value both times,
-   and ruled out the environment.
-3. **`qa-checker`** (Sonnet, no browser) is a second reader. It opens every
-   source a finding cites and moves the finding to `removed.md`, with the
-   reason, if the source's words do not support it or allow a reading under
-   which the app is right. It demotes every pass that does not show the
-   value it read, marks each acceptance criterion passed, failed, undecided
-   or not covered, and gives the verdict. It never says PASS when nothing
-   was verified.
+```mermaid
+flowchart TD
+    I["your input"] --> W{"starts with a mode word?"}
+    W -- "task: / feature: / explore:" --> MW["that mode"]
+    W -- "no" --> G{"what is it?"}
+    G -- "describes a change or a ticket" --> T["task:"]
+    G -- "empty, uncommitted changes" --> T
+    G -- "just an area name" --> F["feature:"]
+    G -- "empty, clean tree" --> B["QA: BLOCKED - say what to test"]
+```
+
+## How a run works
+
+`/qa:run` runs three agents one after another, each in its own context. The
+command itself only starts them and prints the last line; the agents hand
+work to each other through files in `qa-output/latest/`.
+
+```mermaid
+flowchart TD
+    U["/qa:run + your input"] --> PR["prepare the prompt:<br/>empty - asks what to test;<br/>only a ticket key or URL - reads the ticket"]
+    PR --> P["Stage 1: qa-planner<br/>Opus, no browser"]
+    P -- "QA: PLANNED" --> M{"explore:, or a session<br/>that cannot ask?"}
+    P -- "QA: SKIPPED / QA: BLOCKED" --> END1["reply with that line, stop"]
+    M -- "no" --> Q{"you read the plan:<br/>Run or Stop?"}
+    Q -- "Stop" --> END2["stop"]
+    Q -- "Run" --> R
+    M -- "yes" --> R["Stage 2: qa-runner<br/>Sonnet, real browser"]
+    R -- "QA: RAN" --> C["Stage 3: qa-checker<br/>Sonnet, no browser"]
+    R -- "QA: BLOCKED" --> END1
+    C --> V["reply: the QA line, Since last run,<br/>Bugs / Undecided / Passed"]
+```
+
+```mermaid
+sequenceDiagram
+    participant You as Your conversation
+    participant P as qa-planner
+    participant R as qa-runner
+    participant C as qa-checker
+    participant F as qa-output/latest/
+    You->>P: your input
+    P->>F: test-plan.md (checks, Expected, Source)
+    P-->>You: QA: PLANNED - n checks for a criteria
+    You->>R: run the plan
+    R->>F: marks [x] [!] [~], findings.md, screenshots
+    R-->>You: QA: RAN - n checks, k findings
+    You->>C: check the run
+    C->>F: removed.md, criteria results, verdict
+    C-->>You: QA: PASS / FAIL / BLOCKED
+```
+
+Your conversation only ever sees those one-line replies. The diff, the page
+snapshots and up to 120-180 browser calls stay inside the agents, so you
+can run `/qa:run` at the end of a long coding conversation:
+- it costs the same as in a fresh one, because nothing re-reads your
+  conversation on every browser call;
+- your conversation stays as it was;
+- your model is not switched mid-conversation; the planner runs on Opus,
+  the runner and the checker on Sonnet.
 
 A plain Claude session plans, tests and judges in one head, and tests what
 it noticed rather than what the ticket asked. Here the test design gets a
 stronger model and a clean context, every criterion is covered on purpose,
 and every result is checked by someone who did not make it.
+
+### 1. qa-planner: the test design
+
+Opus, no browser. It reads the task or ticket, its acceptance criteria, the
+change and the specs, and writes `qa-output/latest/test-plan.md`. It never
+opens the app.
+
+```mermaid
+flowchart TD
+    S["read context/CONTEXT.md<br/>(no Base URL: QA: BLOCKED)"] --> MV["move the last run to qa-output/previous/"]
+    MV --> RC{"re-check?"}
+    RC -- "TC-02 or re-check all" --> OLD["copy those checks unchanged:<br/>same ids, Steps, Expected, Source"]
+    RC -- "no" --> AC["acceptance criteria AC-1, AC-2...<br/>copied verbatim"]
+    AC --> CH["the change: git diff<br/>(task: mode)"]
+    CH --> PL["at most 12 checks:<br/>1-2 per criterion, then risky hunks<br/>no criterion covers"]
+    PL --> Z{"task: with 0 checks?<br/>(only docs, CI, tests)"}
+    Z -- "yes" --> SK["QA: SKIPPED - nothing a browser can show"]
+    Z -- "no" --> OUT["test-plan.md<br/>QA: PLANNED"]
+    OLD --> OUT
+```
+
+- **Every criterion is covered on purpose.** Each acceptance criterion gets
+  one check for exactly what it says, and a second for its edge (a
+  boundary, the empty or error case, the other route, after a reload) when
+  the criterion's words, a spec or the old code say what the edge should
+  do. A criterion a browser cannot see (a log line, a backend job) is
+  marked `not testable`.
+- **Every expectation has a source.** Each check has an exact `Expected`
+  and a `Source`: a criterion (`AC-n`), the task text, a spec file and
+  section, or the code before the change. No source, no check. The new
+  code is what is under test, so it is never the source.
+- **The diff aims the checks.** It points each criterion's checks at the
+  code that implements it, and the free slots, at least 3 when the diff
+  has them, go to risky hunks no criterion mentions: conditions, limits,
+  defaults, sort and filter, state reset, validation, error and empty
+  states. A test that now asserts less (a removed expectation, `.skip`)
+  makes the code it guarded a lead. A criterion no hunk implements is
+  still tested: a missing feature is the bug a diff cannot show.
+- **Which code it tests.**
+
+  ```mermaid
+  flowchart LR
+      G{"git status"} -- "uncommitted changes" --> WT["the working tree"]
+      G -- "clean" --> B{"on the default branch?"}
+      B -- "no" --> BR["the whole branch since it left main"]
+      B -- "yes" --> L["the last 8 commits matching the ticket key,<br/>else the last commit"]
+  ```
+
+  Over about 600 changed lines, it reads in full only the files the
+  criteria name or imply, and lists the rest as `not read: N files`.
+- **`feature:`** takes the spec's rules for the area as its criteria, and
+  adds a row per route (page) of the area from the router. A route no
+  check opens is `not covered`, so a PASS never hides a page nobody
+  visited. **`explore:`** writes no checks, only a charter and a budget of
+  40 browser calls.
+- **`QA: SKIPPED`.** A `task:` whose change and criteria hold nothing a
+  browser can show (only docs, CI config, or tests that assert no less)
+  gets 0 checks and ends here, before any browser opens.
+
+For `task:` and `feature:`, `/qa:run` then opens the plan and asks Run /
+Stop, so you can read or edit it first; an expected result you change
+takes `Source: user`, which the later stages treat as final. `explore:`,
+and a session that cannot ask (`claude -p`, CI), go straight on.
+
+### 2. qa-runner: the browser
+
+Sonnet, with the browser. It runs the plan and files the bugs it can prove.
+It never changes a check's `Expected` or `Source`.
+
+```mermaid
+flowchart TD
+    S["setup: Browser from CONTEXT.md,<br/>app answering? else Start command"] --> CK["Checks: command, once<br/>(lint, types, unit tests)"]
+    CK --> SI["sign in<br/>(manual, sso, env or none)"]
+    SI --> LK["look first: walk up to 3 flows once,<br/>no writes; Facts, focus, 800px render"]
+    LK --> AD["fit each check's Steps to the real page"]
+    AD --> RUN["run each check within the budget:<br/>25 calls + 8 per check"]
+    RUN --> MK{"result"}
+    MK -- "Expected seen" --> PX["[x] + PASS: action -> value read"]
+    MK -- "mismatch" --> GATE{"the bug gate"}
+    MK -- "cannot tell" --> UN["[~] + the reason"]
+    GATE -- "all 5 hold" --> BUG["[!] + a block in findings.md<br/>+ a screenshot"]
+    GATE -- "any fails" --> UN
+```
+
+**The bug gate.** A mismatch becomes `[!]` only when all five hold;
+otherwise it is `[~]` with the reason:
+1. The expectation follows from the literal words of its source. If those
+   words also allow a reading under which the app is right, it is
+   `[~] ambiguous`.
+2. Reproduced a second time from a fresh navigation, with the value
+   recorded both times.
+3. Not the environment: the app is up, the account fits, the seed data is
+   there, no stale ref or tool error, not just slow.
+4. Seen in the UI as a user would see it, not inferred from code.
+5. Not in `## Out of scope` or `## Known quirks`.
 
 **Breaks that need no spec.** Most expectations must cite the task, a spec
 or the old code. Five kinds of break anyone can point at are filed without
@@ -79,45 +233,8 @@ These are filed only on views the change or the area touches, at most one
 of each kind per run. A long-standing one you accept goes under
 `## Known quirks`, and it is not reported again.
 
-The output is two files:
-
-- `qa-output/latest/test-plan.md` - the acceptance criteria table with each
-  criterion's result, then the checks, marked `[x]` passed (with the value
-  read), `[!]` bug or `[~]` undecided (with the reason), and a
-  `Not covered:` line;
-- `qa-output/latest/findings.md` - one paste-ready bug report per finding:
-  severity, steps, expected with its source, actual, evidence, a screenshot
-  (`qa-output/latest/<id>.png`), and in `task:` mode the suspected line.
-
-In `feature:` mode the plan's table also gets a row per route (page) of the
-area, from the router. A route no check opens is `not covered`, so a
-PASS never hides a page nobody visited.
-
-The reply is one line: `QA: PASS`, `QA: FAIL` or `QA: BLOCKED`, with the
-number of undecided checks and of criteria not covered when there are any,
-and what to do when a Chrome run had to stop part-way. The previous run is kept in `qa-output/previous/`.
-When checks of this run match the last run's by id and expected result
-(always after `task: re-check all`), a second line says
-`Since last run: fixed ...; still failing ...; new ...`. A `task:` whose
-change and criteria hold nothing a browser can show (only docs, CI config
-or tests) ends in `QA: SKIPPED` before any browser opens. It runs in CI
-too: the [guide](docs/GUIDE.md#on-every-pull-request-github-actions) has a
-GitHub Actions workflow that tests every pull request against its
-description.
-Findings the checker took out are in `qa-output/latest/removed.md`.
-
-**`/qa:run` runs in its own contexts.** The command only starts the three
-agents and prints the last one's line. The diff, the snapshots and up to
-120-180 browser calls stay in the agents' contexts, so you can run `/qa:run` at the end
-of a long coding conversation:
-- it costs the same as in a fresh one, because nothing re-reads your
-  conversation on every browser call;
-- your conversation stays as it was;
-- your model is not switched mid-conversation; the planner runs on Opus,
-  the runner and the checker on Sonnet.
-
 **Safe by default.** On a Base URL that is not
-`localhost`/`127.0.0.1`/`*.local`/`*.test`, `/qa:run` never:
+`localhost`/`127.0.0.1`/`*.local`/`*.test`, the runner never:
 - deletes or bulk-changes data it did not create, a data reset included;
 - pays, emails, publishes, invites or calls an external API that writes.
 
@@ -132,6 +249,85 @@ With either browser it stays on the app's own site. After anything that
 can navigate, it checks where it landed; if it left, it goes straight back
 and that check is undecided. Your identity provider, while you sign in, is
 the one exception.
+
+### 3. qa-checker: the second reader
+
+Sonnet, no browser. It did not see the run, so it trusts only what the
+files and the sources show. It can remove a finding or demote a pass; it
+never adds a finding or turns `[~]` into `[!]`.
+
+```mermaid
+flowchart TD
+    F["each finding in findings.md"] --> F1{"its source's words support it,<br/>no reading where the app is right?"}
+    F1 -- "no" --> RM["move to removed.md with the reason;<br/>its check becomes [~]"]
+    F1 -- "yes" --> F2{"Actual is what was seen,<br/>Reproduced 2/2?"}
+    F2 -- "no" --> RM
+    F2 -- "yes" --> F3{"not a known quirk,<br/>not out of scope,<br/>not a duplicate?"}
+    F3 -- "no" --> RM
+    F3 -- "yes" --> KEEP["kept: severity and form fixed"]
+    P["each [x] in the plan"] --> P1{"its PASS line shows<br/>the Expected value?"}
+    P1 -- "no" --> DM["[~] pass not shown"]
+    P1 -- "yes" --> PK["stays [x]"]
+    KEEP --> AC["fill the criteria table:<br/>passed, failed, undecided,<br/>not testable, not covered"]
+    RM --> AC
+    DM --> AC
+    PK --> AC
+    AC --> SL["Since last run:<br/>fixed, still failing, new"]
+    SL --> VD["the verdict"]
+```
+
+**Since last run.** When a check of this run matches one in
+`qa-output/previous/` by id and by its re-check line or expected result
+(always the case after `task: re-check all`), the checker compares them:
+
+| last run | this run | reported as |
+| --- | --- | --- |
+| `[!]` | `[x]` | fixed |
+| `[!]` | `[!]` | still failing |
+| anything else | `[!]` | new |
+
+`/qa:run` prints that as a second line under the verdict:
+`Since last run: fixed TC-02; still failing none; new TC-05`. Nothing
+paired, no line.
+
+### How a run ends
+
+```mermaid
+flowchart TD
+    P["qa-planner"] -- "nothing a browser can show" --> SK["QA: SKIPPED"]
+    P -- "no CONTEXT.md, no Base URL,<br/>nothing to test" --> BL["QA: BLOCKED"]
+    R["qa-runner"] -- "no browser, app down,<br/>not signed in in 5 minutes" --> BL
+    C["qa-checker"] --> K{"bugs left in findings.md?"}
+    K -- "yes" --> FA["QA: FAIL - n checks, k bugs"]
+    K -- "no" --> X{"any check [x]?"}
+    X -- "no" --> BN["QA: BLOCKED - nothing verified"]
+    X -- "yes" --> PA["QA: PASS - n checks, 0 bugs"]
+```
+
+It never says PASS when nothing was verified. The line also counts the
+undecided checks and the criteria not covered when there are any, and,
+when a Chrome run had to stop part-way, what to do.
+
+## What you get
+
+Everything is in `qa-output/latest/`; the run before is kept in
+`qa-output/previous/`. Copy a run's files elsewhere if you want to keep
+more than two.
+
+- `test-plan.md` - the acceptance criteria table with each criterion's
+  result, then the checks, marked `[x]` passed (with the value read),
+  `[!]` bug or `[~]` undecided (with the reason), and a `Not covered:`
+  line;
+- `findings.md` - one paste-ready bug report per finding: severity, steps,
+  expected with its source, actual, evidence, the two reproductions, a
+  screenshot (`qa-output/latest/<id>.png`), and in `task:` mode the
+  suspected line;
+- `removed.md` - the findings the checker took out, each with its reason.
+
+In your conversation, `/qa:run` replies with the `QA:` line, the
+`Since last run:` line if there is one, and the checks grouped under
+**Bugs**, **Undecided** and **Passed**, then opens `findings.md` on a FAIL
+or the plan otherwise.
 
 ## After a Jira ticket
 
@@ -149,21 +345,11 @@ Acceptance criteria:
 - An empty list exports only the header row.
 ```
 
-**Each acceptance criterion is tested in the browser, black-box.** The
-planner numbers them AC-1, AC-2... and gives each one check for exactly
-what it says. It adds a second for the criterion's edge (a boundary, the
-empty or error case, the other route, after a reload) when the criterion's
-words, a spec or the old code say what the edge should do - an edge nothing
-pins down would only end as "ambiguous". Ask for more with
-`checks per criterion: 3` anywhere in the input; it plans as many as have a
-source and notes any shortfall in the criterion's row. A criterion a browser
-cannot see (a log line, a backend job) is marked `not testable`, and is not
-counted as uncovered.
-
-The diff is used to aim those checks at the code that implements each
-criterion, and the free slots, at least 3 when the diff has them, go to
-risky changes no criterion mentions. A criterion the diff does not implement is still tested: a
-missing feature is the bug a diff cannot show.
+**Each acceptance criterion is tested in the browser, black-box,** as
+[qa-planner](#1-qa-planner-the-test-design) describes: one check for what
+it says, a second for its edge when something fixes the edge's result. Ask
+for more with `checks per criterion: 3` anywhere in the input; it plans as
+many as have a source and notes any shortfall in the criterion's row.
 
 The plan starts with a table, which the checker fills in at the end:
 
@@ -180,26 +366,50 @@ three columns") give sharp checks. A vague ticket ("improve export") gives
 few `[!]` and more `[~] ambiguous`. That is on purpose: it will not invent
 what the ticket did not say.
 
-**Which code it tests:**
-- Uncommitted changes, if there are any.
-- Everything committed, on a branch: the whole branch since it left the
-  default branch (`main`), however many commits.
-- Everything committed, on `main`: the recent commits whose messages match
-  the ticket, looking back 8 commits; with no match, the last commit. Put
-  the Jira key in your commit messages.
+**Put the ticket key in your commit messages.** On `main` with nothing
+uncommitted, the planner tests the recent commits whose messages match it.
 
 **Small and big tickets.** One run plans at most 12 checks, with a browser
 budget of 25 calls plus 8 per check. That covers about 4-9 criteria,
 depending on how many have an edge, with 3 slots kept for the diff. With
 more, the later criteria get 1 check each; beyond that their rows say
 `not covered` and the reply counts them, so run `/qa:run` again with just those
-criteria. Over about 600 changed lines, the
-planner reads in full only the files the criteria name or imply, and lists
-the rest as `not read: N files`.
+criteria.
 
-Each run replaces `qa-output/latest/` and keeps the one before in
-`qa-output/previous/`. Copy a run's files elsewhere if you want to keep
-more than two.
+## On every pull request
+
+In `claude -p`, `/qa:run` skips the Run / Stop question and goes straight
+on, so it works as a PR check. The [guide](docs/GUIDE.md#on-every-pull-request-github-actions)
+has a GitHub Actions workflow to copy into your app's repository as
+`.github/workflows/qa.yml`. It is not part of the plugin: you add it, and
+you choose when it runs.
+
+```mermaid
+flowchart TD
+    E["PR opened, pushed to,<br/>or marked ready"] --> D{"a draft, or from a fork?"}
+    D -- "yes" --> N["no run"]
+    D -- "no" --> CO["check out the PR branch with its history,<br/>and manual-qa into .qa-plugin"]
+    CO --> IN["install your app's dependencies,<br/>Claude Code and headless Playwright"]
+    IN --> RUN["claude -p '/qa:run task: PR title + description'<br/>the app runs on localhost from its Start command"]
+    RUN --> CM["the reply is posted as a PR comment;<br/>qa-output/latest/ is uploaded as an artifact"]
+    CM --> V{"QA line"}
+    V -- "PASS or SKIPPED" --> G["check green"]
+    V -- "FAIL or BLOCKED" --> RD["check red"]
+```
+
+- **The PR description is the ticket.** Its acceptance criteria become the
+  checks, and the branch's diff against `main` is the change. A PR with
+  concrete criteria gets sharp checks; one titled "fix stuff" gets few.
+- **Docs-only PRs are cheap.** A PR that changes only docs, CI config or
+  tests that assert no less ends in `QA: SKIPPED` after the planner, with
+  no browser opened.
+- **What it needs:** `context/CONTEXT.md` committed with a `Start command`
+  and a local Base URL; `Method: env` with test-account secrets if the app
+  has sign-in; the `ANTHROPIC_API_KEY` secret. CI always uses Playwright,
+  never Chrome.
+
+The guide covers the secrets, the cost (about $1 a run on the lab's
+fixture app) and how to let `BLOCKED` pass.
 
 ## Install
 
@@ -542,4 +752,6 @@ you name plus the form that creates its records, so name it wide or use
 ## Developing
 
 Keep it small. A check, rule or mode is added when a run shows it missing,
-not because it might help. See `CLAUDE.md`.
+not because it might help. See `CLAUDE.md`. The repository's own
+`.github/workflows/checks.yml` enforces the prompt size limits, the plugin
+version bump and the CHANGELOG line on every pull request.

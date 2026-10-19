@@ -28,6 +28,13 @@ by hand:
 
 ### Changed
 
+- README rewritten around how a run works, with mermaid diagrams: the
+  mode choice, the three stages and what passes between them, the
+  planner's diff range and `QA: SKIPPED` exit, the runner's bug gate, the
+  checker's review, how a run ends, and the GitHub Actions PR check from
+  the guide. Facts unchanged; duplicated passages folded into the stage
+  sections. No prompt changed.
+  Run: none - documentation only, requested by the owner on 2026-10-19.
 - The 0.8.0 measurement above; CLAUDE.md and README carry it.
 - Chrome: the owner reports a working `/qa:run` with `Browser: chrome` on
   another PC (2026-10-19). README's browser table and CLAUDE.md say so.
