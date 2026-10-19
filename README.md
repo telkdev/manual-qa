@@ -506,19 +506,19 @@ followed ran on the blind task only: 10/10 in 2 runs at $0.18-0.25, and
 On the feature audit, a plain Claude session with no special prompt also
 found 11/15, for less.
 
-The three-stage version (planner, runner, checker) was measured on
-2026-10-06, three runs a cell:
+The three-stage version (planner, runner, checker), three runs a cell:
 
-| scenario | three-stage manual-qa | plain Claude session |
-| --- | --- | --- |
-| a task written blind, 5 planted defects | 15/15, no false alarm, about $0.95 a run | - |
-| clean run, nothing planted | 0 findings in 2 runs | - |
-| feature audit, subtle set | 14/15, no false alarm, $1.00-1.16 | 12/15, $0.83-1.40 |
+| scenario | 2026-10-06 | 0.8.0, 2026-10-19 | plain Claude session |
+| --- | --- | --- | --- |
+| a task written blind, 5 planted defects | 15/15, no false alarm, about $0.95 a run | 15/15, no false alarm, $0.87-1.05 | - |
+| clean run, nothing planted | 0 findings in 2 runs | 1 real unplanted focus issue in 2 runs | - |
+| feature audit, subtle set | 14/15, no false alarm, $1.00-1.16 | 15/15, no false alarm, $0.95-1.15 | 12/15, $0.83-1.40 |
 
-Three runs a cell is too few to call a two-bug gap settled. Version 0.8.0
-(route rows, double submit, a screenshot per finding) is not measured
-yet, nor is Chrome in the lab; Chrome has one working run reported by
-hand. There is no adjudicated real-repository data yet.
+Three runs a cell is too few to call a two- or three-bug gap settled. In
+the 0.8.0 runs the double-submit check was never tried and 7 of 36
+findings came with a screenshot. Chrome is not measured in the lab; it has
+one working run reported by hand. There is no adjudicated
+real-repository data yet.
 
 The pipeline is broader in a feature audit: it also reported minor focus,
 narrow-viewport and empty-state issues. `feature:` stays inside the area

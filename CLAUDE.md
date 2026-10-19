@@ -19,8 +19,9 @@ the cost, and trailed its latest version on the feature audit (11/15 vs
 15/15), where a plain Claude session also scored 11/15. The staged
 version exists to beat that plain session: on 2026-10-06 (three runs a
 cell) it scored 14/15 on the subtle audit against the plain session's
-12/15, a gap too small to call settled. 0.8.0 (route rows, double submit,
-screenshots) is not benched yet. Do not rebuild the old pipeline here.
+12/15, a gap too small to call settled. 0.8.0 (2026-10-19, three runs)
+scored 15/15 on both; its double submit never fired and screenshots came
+with 7 of 36 findings. Do not rebuild the old pipeline here.
 
 ## Rules
 

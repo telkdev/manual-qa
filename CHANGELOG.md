@@ -7,8 +7,28 @@ split out on 2026-10-19 from the git history; their entries are unchanged.
 
 ## [Unreleased]
 
+Measured on 2026-10-19 at 2a746bc (prompts identical to 0.8.0), mq runs
+e3-lite-heldout-bulk 016-018, e0-lite-heldout-bulk 013-014 and
+e3-lite-subtle 015-017, from a cloud session (`BENCH_MCP_ARGS=
+"--executable-path /opt/pw-browsers/chromium"`), every finding adjudicated
+by hand:
+
+- Held-out bulk x3: 5/5 each, 15/15, no false alarm (two hits worded past
+  the signatures: 017 TC-07 is 101, 018 TC-05 is 104). $0.87-1.05 a run.
+- Clean held-out x2: one finding in 013, "focus drops to BODY after a bulk
+  action" - true on the clean app (the disabled buttons drop focus), filed
+  under the focus-lost rule, counted true-unseeded; 014: none. $0.69-0.70.
+- Subtle feature audit x3: 5/5 each, 15/15 (was 14/15 on 2026-10-06; every
+  run planned the overdue-report check that the route rows were added for),
+  no false alarm, one duplicate (015 TC-03, the API site of 11, should have
+  been merged into TC-02). $0.95-1.15 a run.
+- Double submit was tried in none of the 8 runs, though two subtle plans
+  covered `/tasks/new`. Screenshots: 7 of 36 finding blocks have one, the
+  rest say `Screenshot: none`. Neither feature has earned its bytes yet.
+
 ### Changed
 
+- The 0.8.0 measurement above; CLAUDE.md and README carry it.
 - Chrome: the owner reports a working `/qa:run` with `Browser: chrome` on
   another PC (2026-10-19). README's browser table and CLAUDE.md say so.
   It is the owner's report, not an adjudicated run: no finding count or
@@ -18,7 +38,7 @@ split out on 2026-10-19 from the git history; their entries are unchanged.
   tagged `v<version>`; the 2026-10-04 release before the plugin, which
   restarted numbering at 0.1.0, is now `[pre-plugin]`.
 - CLAUDE.md no longer says the three-stage version is unmeasured; README
-  "Measured" adds its 2026-10-06 lab rows and says 0.8.0 is not benched.
+  "Measured" adds its 2026-10-06 and 2026-10-19 lab rows.
 - A GitHub Actions workflow, `.github/workflows/checks.yml`, runs on every
   push and pull request: the byte limits from CLAUDE.md, `sh -n
   install.sh`, the JSON manifests, and on a pull request that changes
