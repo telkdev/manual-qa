@@ -142,7 +142,7 @@ Every project on the PC now has `/qa` and `/qa-init`, and no project is
 touched. With chrome nothing for Playwright is set up: `npx` never runs and
 nothing is downloaded. With playwright it prints the `claude mcp add` line
 to run once. To leave no logs on the machine, see "Leaving no traces" in
-the [reference](REFERENCE.md#leaving-no-traces).
+the [reference](REFERENCE.md#install).
 
 **A new project?** Nothing to install. Run `/qa-init` there.
 

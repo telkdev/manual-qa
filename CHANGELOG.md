@@ -31,10 +31,9 @@ by hand:
 - README cut to a short overview (what it does, the commands, one mermaid
   diagram of the three stages, install, safety) at the owner's request:
   it read as too big. The full reference moved to `docs/REFERENCE.md`,
-  rewritten around how a run works, with mermaid diagrams of the mode
-  choice, the stages and what passes between them, the planner's diff
-  range and `QA: SKIPPED` exit, the runner's bug gate, the checker's
-  review, how a run ends, and the GitHub Actions PR check from the guide.
+  cut from 27KB to 17KB around how a run works, with four mermaid
+  diagrams (the run, the planner, the runner's bug gate, the checker and
+  verdict); repeated passages merged, the PR workflow left to the guide.
   Facts unchanged. GUIDE and install.sh point at the reference. No prompt
   changed.
   Run: none - documentation only, requested by the owner on 2026-10-19.
