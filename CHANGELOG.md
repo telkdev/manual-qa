@@ -53,10 +53,6 @@ by hand:
   repository tooling, not part of the plugin. No prompt changed.
   Run: none - requested by the owner after a code review on 2026-10-19.
 
-## [0.8.0] - 2026-10-08
-
-### Changed
-
 - Plugin version 0.9.0, three features from the competitor research of
   2026-10-19 (`research/competitors-and-ideas-2026-10-19.md` in the
   project files), each one a gap against Expect, tester.army, QA.tech or
@@ -110,6 +106,10 @@ by hand:
   Double submit ran in all 3 subtle runs (create form; one POST, no
   bug), never in held-out, whose change has no create form. Screenshots
   on 14/32 findings.
+## [0.8.0] - 2026-10-08
+
+### Changed
+
 - Plugin version 0.8.0, three features taken from the competitor survey
   of 2026-10-08:
   - `feature:` route rows (SceneScout's route-coverage contract): the
