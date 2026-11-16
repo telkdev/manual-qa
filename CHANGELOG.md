@@ -7,6 +7,14 @@ split out on 2026-10-19 from the git history; their entries are unchanged.
 
 ## [Unreleased]
 
+- 0.9.0 released: the 0.9.0 features, the docs split and the CI
+  workflow, which sat on three unmerged branches since 2026-10-19, merge
+  to main as one release; the entry that was under `[Unreleased]` is now
+  `[0.9.0]`. No prompt changed in the merge.
+  Run: none - the 0.9.0 run of 2026-10-19 below covers these prompts.
+
+## [0.9.0] - 2026-11-16
+
 Measured on 2026-10-19 at 2a746bc (prompts identical to 0.8.0), mq runs
 e3-lite-heldout-bulk 016-018, e0-lite-heldout-bulk 013-014 and
 e3-lite-subtle 015-017, from a cloud session (`BENCH_MCP_ARGS=
@@ -108,6 +116,7 @@ by hand:
   Double submit ran in all 3 subtle runs (create form; one POST, no
   bug), never in held-out, whose change has no create form. Screenshots
   on 14/32 findings.
+
 ## [0.8.0] - 2026-10-08
 
 ### Changed
