@@ -21,7 +21,11 @@ version exists to beat that plain session: on 2026-10-06 (three runs a
 cell) it scored 14/15 on the subtle audit against the plain session's
 12/15, a gap too small to call settled. 0.8.0 (2026-10-19, three runs)
 scored 15/15 on both; its double submit never fired and screenshots came
-with 7 of 36 findings. Do not rebuild the old pipeline here.
+with 7 of 36 findings. Claude Code's bundled `/verify` (2026-11-16, on
+Fable 5.2) matched it on the blind task (15/15, at about the same price), flagged
+a documented non-defect on both clean runs, and scored 12/15 on the audit,
+like the plain session: the gap is the audit, the gate and the price, not
+change-driven recall. Do not rebuild the old pipeline here.
 
 ## Rules
 
@@ -61,7 +65,10 @@ with 7 of 36 findings. Do not rebuild the old pipeline here.
 - **Two browsers, chosen once.** `/qa:init` asks and writes `Browser:` in
   CONTEXT.md. `playwright` (the default, and the measured one) uses the
   `browser_*` tools of `@playwright/mcp@0.0.79`; changing the pin needs one
-  lab run on the new version. `chrome` uses Claude in Chrome
+  lab run on the new version. From 0.0.82 Playwright MCP exposes tools the
+  page itself registers (WebMCP), and qa-runner allows all of
+  `mcp__playwright`: a pin past 0.0.81 adds `--no-webmcp` everywhere the
+  pin is written, in the same change. `chrome` uses Claude in Chrome
   (`mcp__claude-in-chrome__*`): the user's real profile, so it stays on the
   Base URL's origin, works in one tab it creates and closes, never types a
   password, signs out or touches cookies or storage, and uses only the
@@ -95,6 +102,10 @@ with 7 of 36 findings. Do not rebuild the old pipeline here.
 1. `claude plugin validate .` (the CLAUDE.md-at-root warning is expected),
    `sh -n install.sh`, then install into a scratch project and read what
    it printed.
+   For a change to `agents/` or `commands/`, also run `evals/` (see
+   `evals/README.md`; about $3, no browser). A failing case is a lead, not
+   a merge gate: check the case before the prompt, and never tune a prompt
+   to a case.
 2. Run the command you changed on a real app, with the checkout loaded live
    (`claude --plugin-dir /path/to/manual-qa`; an installed plugin is a
    cached copy and does not see the checkout): `/qa:run task: ...` after a

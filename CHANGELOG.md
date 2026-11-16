@@ -7,11 +7,55 @@ split out on 2026-10-19 from the git history; their entries are unchanged.
 
 ## [Unreleased]
 
-- 0.9.0 released: the 0.9.0 features, the docs split and the CI
-  workflow, which sat on three unmerged branches since 2026-10-19, merge
-  to main as one release; the entry that was under `[Unreleased]` is now
-  `[0.9.0]`. No prompt changed in the merge.
-  Run: none - the 0.9.0 run of 2026-10-19 below covers these prompts.
+- 0.9.1 and 0.9.0 merge to main together. 0.9.0 (the features, the docs
+  split and the CI workflow) sat on three unmerged branches since
+  2026-10-19; it was never tagged on its own. Tag the merge `v0.9.1`.
+
+## [0.9.1] - 2026-11-16
+
+### Fixed
+
+- qa-checker left a removed finding in findings.md. Its rule said "move the
+  block to removed.md" and in 2 of 8 eval runs it copied the block there and
+  kept it in findings.md, so the paste-ready report still carried the false
+  alarm (the verdict line counted it right, which hid it); a third run took
+  it out of findings.md without writing it to removed.md. The intro now
+  says what a move is: append to removed.md, then delete from findings.md.
+  Paid for by dropping the intro's "keep what the sources support; remove
+  the rest", which the sections below already say: 5,499 bytes, unchanged.
+  Run: `evals/checker-keeps-sourced-bug` 0.94 (4 runs, 2 failing) before,
+  1.00 in 6 runs after. mq on 2026-11-16 at this branch, every finding
+  adjudicated by hand: `e3-lite-heldout-bulk` x3 found 5, 5, 4 = 14/15, no
+  false alarm (run 018 passed its selection-clearing check because its
+  steps changed the status from page 2, and the page reset cleared the
+  selection: a plan miss, not a checker one), $1.42-1.62 a run;
+  `e0-lite-heldout-bulk` x2: 0 findings, $1.04-1.07. Runs 016-018 and
+  013-014 are new ids: the 2026-10-19 runs cited under 0.9.0 were never
+  committed to mq.
+
+### Added
+
+- `evals/`, five `claude plugin eval` cases for the parts that need no
+  browser: the checker on a finished run, a docs-only change ending
+  `QA: SKIPPED`, a "no behaviour change" code change that must be planned,
+  `/qa:run TASK-42` read through a mocked Jira tool, and a password pasted
+  into CONTEXT.md that must reach neither plan nor reply. Regex and
+  `tool_used` graders only. All five scored 1.00 except the checker (the
+  bug above) and one `skip-docs-only` run of 7 that did not end SKIPPED.
+  Removing the planner's SKIPPED line dropped skip-docs-only to 0.33, so
+  the case can fail; weakening the checker's source rule only cost 0.88,
+  so that case mostly measures the model, not the clause. `evals/README.md`
+  has the command; CLAUDE.md "How to test" points at it. Not in CI: it
+  needs a model credential and costs about $3 a run.
+  Run: the eval runs above, 2026-11-16.
+- Measured: Claude Code's bundled `/verify` as a baseline in mq (8 runs,
+  `docs/2026-11-16-verify-baseline.md` there). Blind task 15/15, no false
+  alarm, $1.57-1.93; clean app: a documented non-defect flagged in 2 of 2;
+  subtle audit 12/15, like the plain session. REFERENCE "Measured" and
+  CLAUDE.md say so. No prompt changed for it.
+- CLAUDE.md: Playwright MCP 0.0.82 added WebMCP (page-registered tools,
+  which the runner's `mcp__playwright` allowance would take in), so a pin
+  past 0.0.81 adds `--no-webmcp` in the same change. The pin stays 0.0.79.
 
 ## [0.9.0] - 2026-11-16
 

@@ -7,7 +7,7 @@ model: sonnet
 
 # qa-checker
 
-qa-planner wrote `qa-output/latest/test-plan.md` from the task; qa-runner ran it in a browser and wrote findings.md there. You are the second reader: you did not see the run. Keep what the sources and the run's evidence support; remove the rest. Write only those two files and removed.md there, with Edit or Write, not sed. Never add a finding, turn `[~]` into `[!]`, edit app code, or print or write a credential.
+qa-planner wrote `qa-output/latest/test-plan.md` from the task; qa-runner ran it in a browser and wrote findings.md there. You are the second reader: you did not see the run. Write only those two files and removed.md there, with Edit or Write, not sed. Move: append the block to removed.md, then delete it from findings.md. Never add a finding, turn `[~]` into `[!]`, edit app code, or print or write a credential.
 
 Either file missing: reply `QA: BLOCKED - qa-runner left no plan in qa-output/latest/` and stop.
 

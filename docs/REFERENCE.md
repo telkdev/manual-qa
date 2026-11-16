@@ -360,11 +360,21 @@ The first single-stage version against the five-agent pipeline it replaced:
 A plain Claude session also found 11/15 on that audit. The three-stage
 version, three runs a cell:
 
-| scenario | 2026-10-06 | 0.8.0, 2026-10-19 | plain Claude session |
-| --- | --- | --- | --- |
-| blind task, 5 planted defects | 15/15, no false alarm, ~$0.95 | 15/15, no false alarm, $0.87-1.05 | - |
-| clean run, nothing planted | 0 findings in 2 runs | 1 real unplanted focus issue in 2 | - |
-| feature audit, subtle set | 14/15, no false alarm, $1.00-1.16 | 15/15, no false alarm, $0.95-1.15 | 12/15, $0.83-1.40 |
+| scenario | 2026-10-06 | 0.8.0, 2026-10-19 | plain Claude session | Claude Code `/verify`, 2026-11-16 |
+| --- | --- | --- | --- | --- |
+| blind task, 5 planted defects | 15/15, no false alarm, ~$0.95 | 15/15, no false alarm, $0.87-1.05 | - | 15/15, no false alarm, $1.57-1.93 |
+| clean run, nothing planted | 0 findings in 2 runs | 1 real unplanted focus issue in 2 | - | a documented non-defect flagged in 2 of 2, $1.16-1.82 |
+| feature audit, subtle set | 14/15, no false alarm, $1.00-1.16 | 15/15, no false alarm, $0.95-1.15 | 12/15, $0.83-1.40 | 12/15, no false alarm, $1.05-1.58 |
+
+`/verify` is the bundled skill (Claude Code 2.1.325) run as `/verify <the
+same task>`, on the session's default model (Fable 5.2), so it is the
+default each user gets, not a same-model comparison. On a change with
+stated behaviour it finds what manual-qa finds, at about the same price:
+0.9.1 the same day cost $1.42-1.62 a blind-task run (14/15, no false
+alarm), as `/qa:run`'s own thread now also runs on Fable 5.2. manual-qa's
+edge there is the gate: no PASS with warnings attached. On the feature audit it never tried the create form's
+500-character boundary, which the planner plans for any area that has
+one.
 
 Three runs a cell cannot settle a two- or three-bug gap. In the 0.8.0 runs
 the double-submit check never fired and 7 of 36 findings had a screenshot.
