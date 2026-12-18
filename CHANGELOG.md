@@ -1,23 +1,167 @@
 # Changelog
 
 Keep a Changelog format; semver applies to the two commands' behaviour and
-reply lines.
+reply lines. Each plugin version is tagged `v<version>` at the merge that
+released it. Versions 0.1.0-0.8.0 were written under `[Unreleased]` and
+split out on 2026-10-19 from the git history; their entries are unchanged.
 
 ## [Unreleased]
 
-Measured on 2026-10-06 at a2d355a (planner, runner, checker), mq branch
-`lab/2026-10-06-three-stage`, every finding adjudicated by hand:
+- 0.9.1 and 0.9.0 merge to main together. 0.9.0 (the features, the docs
+  split and the CI workflow) sat on three unmerged branches since
+  2026-10-19; it was never tagged on its own. Tag the merge `v0.9.1`.
 
-- Held-out bulk, `e3-lite-heldout-bulk` x3: 5/5 each, 15/15, no false
-  alarm; `e0-lite-heldout-bulk` x2: 0 findings. About $0.95 a run.
-- Feature audit, subtle set, `e3-lite-subtle` x3: 5, 5, 4 = 14/15 (one run
-  planned no reports check and missed 14), no false alarm, $1.00-1.16 a
-  run. A plain Claude session, `e3-ablation-subtle` x3 the same day: 4, 4,
-  4 = 12/15, missing the 500-character boundary (12) every time, $0.83-1.40
-  a run, plus 1-3 unseeded remarks a run that nobody judged.
+## [0.9.1] - 2026-11-16
 
-Not yet run: one Chrome run by hand. The Run: lines below cite mq runs
-where the same miss or false alarm happened.
+### Fixed
+
+- qa-checker left a removed finding in findings.md. Its rule said "move the
+  block to removed.md" and in 2 of 8 eval runs it copied the block there and
+  kept it in findings.md, so the paste-ready report still carried the false
+  alarm (the verdict line counted it right, which hid it); a third run took
+  it out of findings.md without writing it to removed.md. The intro now
+  says what a move is: append to removed.md, then delete from findings.md.
+  Paid for by dropping the intro's "keep what the sources support; remove
+  the rest", which the sections below already say: 5,499 bytes, unchanged.
+  Run: `evals/checker-keeps-sourced-bug` 0.94 (4 runs, 2 failing) before,
+  1.00 in 6 runs after. mq on 2026-11-16 at this branch, every finding
+  adjudicated by hand: `e3-lite-heldout-bulk` x3 found 5, 5, 4 = 14/15, no
+  false alarm (run 018 passed its selection-clearing check because its
+  steps changed the status from page 2, and the page reset cleared the
+  selection: a plan miss, not a checker one), $1.42-1.62 a run;
+  `e0-lite-heldout-bulk` x2: 0 findings, $1.04-1.07. Runs 016-018 and
+  013-014 are new ids: the 2026-10-19 runs cited under 0.9.0 were never
+  committed to mq.
+
+### Added
+
+- `evals/`, five `claude plugin eval` cases for the parts that need no
+  browser: the checker on a finished run, a docs-only change ending
+  `QA: SKIPPED`, a "no behaviour change" code change that must be planned,
+  `/qa:run TASK-42` read through a mocked Jira tool, and a password pasted
+  into CONTEXT.md that must reach neither plan nor reply. Regex and
+  `tool_used` graders only. All five scored 1.00 except the checker (the
+  bug above) and one `skip-docs-only` run of 7 that did not end SKIPPED.
+  Removing the planner's SKIPPED line dropped skip-docs-only to 0.33, so
+  the case can fail; weakening the checker's source rule only cost 0.88,
+  so that case mostly measures the model, not the clause. `evals/README.md`
+  has the command; CLAUDE.md "How to test" points at it. Not in CI: it
+  needs a model credential and costs about $3 a run.
+  Run: the eval runs above, 2026-11-16.
+- Measured: Claude Code's bundled `/verify` as a baseline in mq (8 runs,
+  `docs/2026-11-16-verify-baseline.md` there). Blind task 15/15, no false
+  alarm, $1.57-1.93; clean app: a documented non-defect flagged in 2 of 2;
+  subtle audit 12/15, like the plain session. REFERENCE "Measured" and
+  CLAUDE.md say so. No prompt changed for it.
+- CLAUDE.md: Playwright MCP 0.0.82 added WebMCP (page-registered tools,
+  which the runner's `mcp__playwright` allowance would take in), so a pin
+  past 0.0.81 adds `--no-webmcp` in the same change. The pin stays 0.0.79.
+
+## [0.9.0] - 2026-11-16
+
+Measured on 2026-10-19 at 2a746bc (prompts identical to 0.8.0), mq runs
+e3-lite-heldout-bulk 016-018, e0-lite-heldout-bulk 013-014 and
+e3-lite-subtle 015-017, from a cloud session (`BENCH_MCP_ARGS=
+"--executable-path /opt/pw-browsers/chromium"`), every finding adjudicated
+by hand:
+
+- Held-out bulk x3: 5/5 each, 15/15, no false alarm (two hits worded past
+  the signatures: 017 TC-07 is 101, 018 TC-05 is 104). $0.87-1.05 a run.
+- Clean held-out x2: one finding in 013, "focus drops to BODY after a bulk
+  action" - true on the clean app (the disabled buttons drop focus), filed
+  under the focus-lost rule, counted true-unseeded; 014: none. $0.69-0.70.
+- Subtle feature audit x3: 5/5 each, 15/15 (was 14/15 on 2026-10-06; every
+  run planned the overdue-report check that the route rows were added for),
+  no false alarm, one duplicate (015 TC-03, the API site of 11, should have
+  been merged into TC-02). $0.95-1.15 a run.
+- Double submit was tried in none of the 8 runs, though two subtle plans
+  covered `/tasks/new`. Screenshots: 7 of 36 finding blocks have one, the
+  rest say `Screenshot: none`. Neither feature has earned its bytes yet.
+
+### Changed
+
+- README cut to a short overview (what it does, the commands, one mermaid
+  diagram of the three stages, install, safety) at the owner's request:
+  it read as too big. The full reference moved to `docs/REFERENCE.md`,
+  cut from 27KB to 17KB around how a run works, with four mermaid
+  diagrams (the run, the planner, the runner's bug gate, the checker and
+  verdict); repeated passages merged, the PR workflow left to the guide.
+  Facts unchanged. GUIDE and install.sh point at the reference. No prompt
+  changed.
+  Run: none - documentation only, requested by the owner on 2026-10-19.
+- The 0.8.0 measurement above; CLAUDE.md and README carry it.
+- Chrome: the owner reports a working `/qa:run` with `Browser: chrome` on
+  another PC (2026-10-19). README's browser table and CLAUDE.md say so.
+  It is the owner's report, not an adjudicated run: no finding count or
+  `/cost` was recorded, so the README still says the lab cannot drive
+  Chrome.
+- CHANGELOG split into one section per plugin version (0.1.0-0.8.0), each
+  tagged `v<version>`; the 2026-10-04 release before the plugin, which
+  restarted numbering at 0.1.0, is now `[pre-plugin]`.
+- CLAUDE.md no longer says the three-stage version is unmeasured; README
+  "Measured" adds its 2026-10-06 and 2026-10-19 lab rows.
+- A GitHub Actions workflow, `.github/workflows/checks.yml`, runs on every
+  push and pull request: the byte limits from CLAUDE.md, `sh -n
+  install.sh`, the JSON manifests, and on a pull request that changes
+  `commands/` or `agents/`, a `version` bump and a CHANGELOG line. It is
+  repository tooling, not part of the plugin. No prompt changed.
+  Run: none - requested by the owner after a code review on 2026-10-19.
+
+- Plugin version 0.9.0, three features from the competitor research of
+  2026-10-19 (`research/competitors-and-ideas-2026-10-19.md` in the
+  project files), each one a gap against Expect, tester.army, QA.tech or
+  Builder's review agent:
+  - `Since last run:` - the checker pairs each check with the previous
+    run's check of the same id and Expected and adds a plan line `fixed
+    ...; still failing ...; new ...`, which `/qa:run` prints under the
+    verdict; nothing paired, no line. `task: re-check all` re-runs every
+    check of the last run under its old id, so the pairing is exact.
+  - `QA: SKIPPED` - a `task:` whose criteria no browser can see and whose
+    diff has no lead (docs, CI config, tests asserting no less) ends after
+    the planner, with no browser. Meant for PR runs, so a docs-only PR
+    costs a planner call, not a run.
+  - Ticket by key - a prompt that starts with a ticket key (not TC-/INC-)
+    or an issue URL and has no criteria: `/qa:run` reads the ticket
+    read-only through `gh` or a Jira/Linear tool and appends its title,
+    description and criteria. Done in the command, as the planner has no
+    MCP tools and connector names differ per install.
+  - GUIDE: "On every pull request", a GitHub Actions workflow that runs
+    `/qa:run task: <PR title and body>` headless, comments the reply on the
+    PR and fails on FAIL or BLOCKED. Documentation, not a plugin script.
+  No limit raised: planner 9,489 bytes, checker 5,499, run.md 1,998, by
+  rewording (the checker's intro and form rules, run.md's description,
+  plan-opening and stop lines). Requested by the owner on 2026-10-19 from
+  the research. Run: mq on 2026-10-19 at this branch, every finding
+  adjudicated by hand, Playwright on the container's Chromium
+  (`BENCH_MCP_ARGS=--executable-path`):
+  - `e3-lite-heldout-bulk` x3: 5/5 each, 15/15, no false alarm,
+    $0.72-0.96 a run; `e0-lite-heldout-bulk` x2: 0 findings, $0.86.
+  - `e3-lite-subtle` x3: 4, 5, 5 = 14/15 (run 1 missed 12, the
+    500-character boundary, the fixture's hardest defect at 36/47 over all
+    runs), no false alarm, one real unplanted bug (the empty account's list
+    says "No tasks match your search" with no search or filter), two
+    second-site reports of 11 counted as duplicates, $0.96-1.13 a run.
+    0.8.0 the same day: 15/15 - a one-bug gap in three runs, noise.
+  - Re-check: subtle run with 13 and 14 fixed in a commit, then
+    `task: re-check all`: same 12 ids, and the first try printed
+    `fixed none; still failing none` - the re-check copies each Expected
+    from its findings block, so pairing by Expected failed. Fixed here:
+    with `Re-check of:` the pairing is by id alone. Second try: `fixed
+    TC-04, TC-08; still failing TC-02, TC-03, TC-06, TC-07, TC-10`,
+    exactly right, $0.82.
+  - Skip: a README-only commit with `task: Docs: point the README at
+    SPEC.md` ended `QA: SKIPPED` after the planner, no browser, $0.16.
+  - Ticket by key: not testable here - no Jira or Linear connection, and
+    `gh issue view` is refused in this container. `/qa:run TASK-114`
+    with no tool went on with the key alone and planned from the code
+    (3 bugs, all seeded), so the fallback does not break a run.
+  - The first trim dropped `if found` from run.md's `code <plan>`, and
+    the headless reply then complained that `code` is missing; restored.
+  Double submit ran in all 3 subtle runs (create form; one POST, no
+  bug), never in held-out, whose change has no create form. Screenshots
+  on 14/32 findings.
+
+## [0.8.0] - 2026-10-08
 
 ### Changed
 
@@ -51,24 +195,21 @@ where the same miss or false alarm happened.
   `--plugin-dir`, `.git/info/exclude`, Claude Code's telemetry switch and
   what to delete after a run. No prompt changed. Run: none - requested by
   the owner on 2026-10-08 for a strict PC that should keep no logs.
-- manual-qa is now a Claude Code plugin named `qa`, and the repository is
-  its own local marketplace: `claude plugin marketplace add ./manual-qa`,
-  then `claude plugin install qa@manual-qa`. The commands are renamed
-  `commands/run.md` and `commands/init.md`, so they read `/qa:run` and
-  `/qa:init` rather than `/qa:qa` and `/qa:qa-init`; the agents keep their
-  names. Nothing is copied into projects any more: `/qa:init` already
-  writes the `.gitignore` lines, and Playwright is registered once with
-  `claude mcp add --scope user` (not bundled: a plugin server's tools would
-  not match the runner's `mcp__playwright`). `install.sh` stays for use
-  without the plugin and installs the files as `/qa` and `/qa-init`. The
-  bench needs `run.md` staged as `qa.md` (CLAUDE.md, How to test). No
-  prompt changed but the agent-missing reply and `/qa:init`'s `next:` line.
-  Run: none yet - a first `/qa:run` through the plugin is pending.
+
+## [0.7.0] - 2026-10-07
+
+### Changed
+
 - Plugin version 0.7.0. The end-of-run list is grouped under bold
   headings with counts - Bugs, Undecided, Passed - bugs and undecided
   with their result as a sub-item, passed by title only. Run: the owner's
   rod-radar run on 0.6.0, 2026-10-07 - ten `[TC-nn] PASS - ... - ...`
   paragraphs read as a wall of text. `commands/run.md` 1,911 bytes.
+
+## [0.6.0] - 2026-10-07
+
+### Changed
+
 - Plugin version 0.6.0. The end-of-run list says `[TC-01] PASS|FAIL|UNDECIDED
   - <title> - <result>`, a blank line between checks (the owner's
   format; consecutive lines merged into one paragraph). 0.5.0 had
@@ -76,6 +217,18 @@ where the same miss or false alarm happened.
   ticked, struck-through checkboxes in the desktop app. Run: the owner's
   rod-radar run on 0.4.0, 2026-10-07 - passed checks were crossed out and
   hard to read.
+
+## [0.5.0] - 2026-10-07
+
+### Changed
+
+- The end-of-run list said `TC-01 PASS|BUG|UNDECIDED`; its entry was
+  rewritten into the 0.6.0 one.
+
+## [0.4.0] - 2026-10-07
+
+### Changed
+
 - Plugin version 0.4.0. When the run ends, `/qa:run` lists every check
   under the verdict line, `[x]`/`[!]`/`[~]` TC-nn <title> - <its result,
   cut to ~100 chars>, from one `grep -A1` of the plan, and opens
@@ -84,12 +237,22 @@ where the same miss or false alarm happened.
   bytes). Run: the owner's rod-radar `/qa:run db connection`, 2026-10-07 -
   the reply was only `QA: PASS - 5 checks, 0 bugs, 2 undecided`, with no
   way to see which two or why without finding the file.
+
+## [0.3.0] - 2026-10-07
+
+### Changed
+
 - Plugin version 0.3.0. Before Run / Stop, `/qa:run` opens the plan
   instead of writing a link: the desktop app's file pane (`show_pane`),
   else `code <plan>` when VS Code's `code` is found; the question names
   the path. Run: the owner's rod-radar run on 0.2.0, 2026-10-07 - the
   question box covered the `Full plan:` link, so the plan could not be
   opened from it. `commands/run.md` 1,498 bytes.
+
+## [0.2.0] - 2026-10-07
+
+### Changed
+
 - Plugin version 0.2.0. Installs are cached copies (under
   `~/.claude/plugins/cache/`), not the clone: README, GUIDE and CLAUDE.md
   said `git pull` and a restart update the plugin, which is wrong; they now
@@ -120,6 +283,42 @@ where the same miss or false alarm happened.
   plugin. `commands/run.md` limit raised from 1KB to 1.5KB for it (1,431
   bytes). Run: the owner's first plugin run, 2026-10-07 - a user at the
   `/qa:run` menu did not know what to type after it.
+
+## [0.1.0] - 2026-10-07
+
+First version as the `qa` plugin: the three-stage `/qa:run` and
+`/qa:init`. Everything since the pre-plugin release below.
+
+Measured on 2026-10-06 at a2d355a (planner, runner, checker), mq branch
+`lab/2026-10-06-three-stage`, every finding adjudicated by hand:
+
+- Held-out bulk, `e3-lite-heldout-bulk` x3: 5/5 each, 15/15, no false
+  alarm; `e0-lite-heldout-bulk` x2: 0 findings. About $0.95 a run.
+- Feature audit, subtle set, `e3-lite-subtle` x3: 5, 5, 4 = 14/15 (one run
+  planned no reports check and missed 14), no false alarm, $1.00-1.16 a
+  run. A plain Claude session, `e3-ablation-subtle` x3 the same day: 4, 4,
+  4 = 12/15, missing the 500-character boundary (12) every time, $0.83-1.40
+  a run, plus 1-3 unseeded remarks a run that nobody judged.
+
+Chrome was not run here; see Unreleased. The Run: lines below cite mq
+runs where the same miss or false alarm happened.
+
+### Changed
+
+- manual-qa is now a Claude Code plugin named `qa`, and the repository is
+  its own local marketplace: `claude plugin marketplace add ./manual-qa`,
+  then `claude plugin install qa@manual-qa`. The commands are renamed
+  `commands/run.md` and `commands/init.md`, so they read `/qa:run` and
+  `/qa:init` rather than `/qa:qa` and `/qa:qa-init`; the agents keep their
+  names. Nothing is copied into projects any more: `/qa:init` already
+  writes the `.gitignore` lines, and Playwright is registered once with
+  `claude mcp add --scope user` (not bundled: a plugin server's tools would
+  not match the runner's `mcp__playwright`). `install.sh` stays for use
+  without the plugin and installs the files as `/qa` and `/qa-init`. The
+  bench needs `run.md` staged as `qa.md` (CLAUDE.md, How to test). No
+  prompt changed but the agent-missing reply and `/qa:init`'s `next:` line.
+  Run: none at the time; the owner's rod-radar runs (0.2.0-0.7.0 entries)
+  were the first through the plugin.
 - `/qa:init`'s last line names both forms: `/qa:run` with the plugin, `/qa`
   when installed by `install.sh`. README and GUIDE give two install paths:
   the plugin for your own PC, `install.sh` for a PC with strict IT
@@ -512,7 +711,7 @@ where the same miss or false alarm happened.
   shown. "2-11 repeats" is corrected to 1-11.
 - CHANGELOG [0.1.0] no longer says `/qa` works "with no subagents".
 
-## [0.1.0] - 2026-10-04
+## [pre-plugin] - 2026-10-04
 
 ### Added
 

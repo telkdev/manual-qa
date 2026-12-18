@@ -1,3 +1,4 @@
 qa-output/
 .playwright-mcp/
 .DS_Store
+evals/results/

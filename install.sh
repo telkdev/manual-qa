@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Install manual-qa without the plugin (see README, Install): two slash commands, the qa-planner, qa-runner and
+# Install manual-qa without the plugin (see docs/REFERENCE.md, Install): two slash commands, the qa-planner, qa-runner and
 # qa-checker agents /qa starts, and the Playwright MCP entry.
 #
 #   sh install.sh <project-dir>    into <project-dir>/.claude/
