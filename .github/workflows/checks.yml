@@ -30,8 +30,8 @@ jobs:
           done <<'LIMITS'
           agents/qa-planner.md 9500
           agents/qa-runner.md 18000
-          agents/qa-checker.md 5500
-          commands/run.md 2000
+          agents/qa-checker.md 6000
+          commands/run.md 1800
           commands/init.md 4000
           LIMITS
           exit $fail

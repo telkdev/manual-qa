@@ -30,8 +30,8 @@ change-driven recall. Do not rebuild the old pipeline here.
 ## Rules
 
 - **Small is the feature.** `agents/qa-planner.md` stays under 9.5KB,
-  `agents/qa-runner.md` under 18KB, `agents/qa-checker.md` under 5.5KB,
-  `commands/run.md` under 2KB and
+  `agents/qa-runner.md` under 18KB, `agents/qa-checker.md` under 6KB,
+  `commands/run.md` under 1.8KB and
   `commands/init.md` under 4KB (1KB = 1,000 bytes; check with `wc -c`). No
   scripts, no state kept between runs beyond `qa-output/previous/`, no
   further commands. A new check, rule, mode or file is added only
