@@ -633,32 +633,32 @@ For SSO, add the button label and the provider:
    - Login route: /login
 
    ## Test accounts
-   - Credentials: env
+   - Credentials: mcp-secrets
    - Regular user: login from $QA_USER, password from $QA_PASS
    - Admin: login from $QA_ADMIN, password from $QA_ADMIN_PASS
    ```
 
-2. Put the values in `.claude/settings.local.json`. That file is not
-   committed:
+2. Put the values in `.claude/qa-secrets.env` (`/qa:init` adds it to
+   `.gitignore`):
 
-   ```json
-   {
-     "env": {
-       "QA_USER": "test-user@example.test",
-       "QA_PASS": "a-test-password"
-     }
-   }
+   ```
+   QA_USER=test-user@example.test
+   QA_PASS=a-test-password
    ```
 
-3. Restart Claude Code.
+3. Start the Playwright server with that file, then restart Claude Code:
+
+   ```
+   claude mcp add playwright -- npx @playwright/mcp@0.0.79 --isolated --secrets .claude/qa-secrets.env
+   ```
 
 `/qa:run` picks the account that fits the ticket's role, or the first one. Use
 **test accounts only**.
 
-With `Credentials: env`, the value passes through the model once while it
-fills the form. To keep values away from the model completely, use
-`Credentials: mcp-secrets` and start the Playwright server with
-`--secrets <file>` holding the same names.
+The model types only the names; the Playwright server puts the values in,
+so they never reach the model or the session log. `Credentials: env` (values
+under `"env"` in `.claude/settings.local.json`, or CI secrets) is read with
+`printenv` instead, so each value passes through the model once.
 
 ### Things to know
 
@@ -799,7 +799,7 @@ Notes:
 | `no Playwright MCP server: ...` | Run the `claude mcp add ...` command in the message, then restart Claude Code |
 | `app not answering at <url>` | Start the app, or set `Start command`. The app's output is in `qa-output/latest/app.log` |
 | `not signed in as <account> in 5 minutes` | Sign in, or switch account, in the window `/qa:run` opens. Check that the `playwright` entry (`claude mcp get playwright`) has no `--headless` |
-| `$QA_USER not readable: set it` | Set that variable under `env` in `.claude/settings.local.json`, then restart Claude Code |
+| `$QA_USER not readable: set it` | With `Credentials: env`: set that variable under `env` in `.claude/settings.local.json`, then restart Claude Code |
 | `sign-in failed: <message>` | The test account's values are wrong, or the login page changed |
 | `connect Claude in Chrome in one Chrome profile only ...` | Disconnect the extension in your other profiles, or switch to `Browser: playwright` |
 | `Browser: must be playwright or chrome` | Fix the `Browser:` line in `CONTEXT.md` |

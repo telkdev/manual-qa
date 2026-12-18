@@ -7,9 +7,33 @@ split out on 2026-10-19 from the git history; their entries are unchanged.
 
 ## [Unreleased]
 
-- 0.9.1 and 0.9.0 merge to main together. 0.9.0 (the features, the docs
-  split and the CI workflow) sat on three unmerged branches since
-  2026-10-19; it was never tagged on its own. Tag the merge `v0.9.1`.
+- 0.9.1 and 0.9.0 merged to main together on 2026-12-18 (a9a4dd8). 0.9.0
+  (the features, the docs split and the CI workflow) sat on three unmerged
+  branches since 2026-10-19; it was never tagged on its own. Tag that merge
+  `v0.9.1` (not pushed from the cloud session: tag pushes are refused there).
+- Plugin version 0.10.0. Not benched yet: do not merge before
+  `e3-lite-heldout-bulk` x3 and `e0-lite-heldout-bulk` x2.
+  - `/qa:run` runs on `model: sonnet`. The main thread only starts the
+    three agents and prints their lines, but on the default Fable it cost
+    $0.52-0.64 of the $1.42-1.62 a run on 2026-11-16. Since Claude Code
+    2.1.330 a command's model is not inherited by its agents, so the
+    planner stays on Opus. Run: mq 2026-11-16, runs 016-018.
+  - qa-checker writes `qa-output/latest/summary.md` (Since last run, then
+    Bugs, Undecided, Passed) and `/qa:run` prints it. Before, the main
+    thread built the list from `grep -A1 '^### '` of the plan, whose line
+    after a heading is `Covers:`, not the bug's result, which lives in
+    findings.md. Moving it: run.md 1,998 -> 1,710 bytes, checker 5,499 ->
+    5,845; limits now 1.8KB and 6KB, 58 bytes more in all.
+    `evals/checker-keeps-sourced-bug` gains a grader for the file. Run:
+    none - found reading run.md on 2026-12-18.
+  - `/qa:init` writes `Credentials: mcp-secrets` for `Method: env`, with
+    the values in a gitignored `.claude/qa-secrets.env` that the Playwright
+    server reads through `--secrets`; it says so when the server lacks the
+    flag. With `Credentials: env` the runner's `printenv` put the password
+    in a tool result, so in the model's context and the session log.
+    `Credentials: env` stays for CI. Paid for by dropping init's
+    `## Data states` notice: 3,990 bytes. Run: none - a safety rule, found
+    reading qa-runner.md on 2026-12-18; the bench already signs in this way.
 
 ## [0.9.1] - 2026-11-16
 

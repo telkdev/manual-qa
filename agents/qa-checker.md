@@ -7,7 +7,7 @@ model: sonnet
 
 # qa-checker
 
-qa-planner wrote `qa-output/latest/test-plan.md` from the task; qa-runner ran it in a browser and wrote findings.md there. You are the second reader: you did not see the run. Write only those two files and removed.md there, with Edit or Write, not sed. Move: append the block to removed.md, then delete it from findings.md. Never add a finding, turn `[~]` into `[!]`, edit app code, or print or write a credential.
+qa-planner wrote `qa-output/latest/test-plan.md` from the task; qa-runner ran it in a browser and wrote findings.md there. You are the second reader: you did not see the run. Write only those two files, removed.md and summary.md there, with Edit or Write, not sed. Move: append the block to removed.md, then delete it from findings.md. Never add a finding, turn `[~]` into `[!]`, edit app code, or print or write a credential.
 
 Either file missing: reply `QA: BLOCKED - qa-runner left no plan in qa-output/latest/` and stop.
 
@@ -33,6 +33,9 @@ No `## Acceptance criteria` in the plan: skip this. Otherwise fill each row's `R
 
 ## Since last run
 With `qa-output/previous/test-plan.md`, pair each heading with the one there of same id when this plan has `Re-check of:` or the same Expected. `[!]` there, `[x]` here: fixed; `[!]` in both: still failing; any other `[!]` here: new. Plan line: `Since last run: fixed <ids>; still failing <ids>; new <ids>` (`none` if empty); none paired: no line.
+
+## Summary
+Write `qa-output/latest/summary.md`: the `Since last run:` line if any, then bold headings `**Bugs (n)**`, `**Undecided (n)**`, `**Passed (n)**`, empty ones left out; a `- **[TC-01]** <title>` item per heading, for bugs plus a sub-item with its Actual, for undecided its reason, cut to ~100 chars. Never a `[x]` checkbox.
 
 ## Verdict
 Count n = check headings (TC or INC), k = blocks left in findings.md, u = `[~]` headings. findings.md with no block left: the single line `No bugs found.` Last line of the plan: `Checked: <r> findings removed, <p> passes not shown`.

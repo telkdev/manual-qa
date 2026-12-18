@@ -172,7 +172,9 @@ In `qa-output/latest/` (the run before is in `qa-output/previous/`):
 - `findings.md` - one paste-ready report per bug: severity, steps, expected
   with its source, actual, evidence, both reproductions, a screenshot, and
   in `task:` mode the suspected line;
-- `removed.md` - what the checker took out, with reasons.
+- `removed.md` - what the checker took out, with reasons;
+- `summary.md` - the list `/qa:run` prints at the end: bugs, undecided,
+  passed.
 
 | reply | meaning |
 | --- | --- |
@@ -299,13 +301,14 @@ says which account the ticket needs.
   - Login route: /login
 
   ## Test accounts
-  - Credentials: env
+  - Credentials: mcp-secrets
   - Regular user: login from $QA_USER, password from $QA_PASS
   ```
 
-  Set the values under `"env"` in `.claude/settings.local.json`. With
-  `Credentials: mcp-secrets` and the Playwright server's `--secrets <file>`,
-  the values never reach the model. An unset variable ends in `QA: BLOCKED`.
+  Put `QA_USER=...` and `QA_PASS=...` in `.claude/qa-secrets.env` and start
+  the Playwright server with `--secrets .claude/qa-secrets.env`: the values
+  never reach the model. `Credentials: env` reads them with `printenv`
+  instead (CI), so they pass through the model once. An unset variable ends in `QA: BLOCKED`.
   Test accounts only. `Method: form` with `## Test accounts` reads as `env`.
 - **`Method: none`**: no sign-in.
 

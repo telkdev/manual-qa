@@ -42,12 +42,13 @@
 # - SSO button: Sign in with Okta
 # - Identity provider: https://company.okta.com
 
-# ## Test accounts - only for Method: env. Variable NAMES, never values. Set
-# them under "env" in .claude/settings.local.json, then restart Claude Code.
-# Credentials: env - /qa:run reads them with printenv.
-# Credentials: mcp-secrets - the Playwright server runs with --secrets <file>
-#   holding these names; the values never reach the model.
-# - Credentials: env
+# ## Test accounts - only for Method: env. Variable NAMES, never values.
+# Credentials: mcp-secrets (default) - NAME=value lines in
+#   .claude/qa-secrets.env, the Playwright server runs with --secrets
+#   .claude/qa-secrets.env; the values never reach the model.
+# Credentials: env - values under "env" in .claude/settings.local.json (or CI
+#   secrets), read with printenv: they pass through the model once.
+# - Credentials: mcp-secrets
 # - Regular user: login from $QA_USER, password from $QA_PASS
 # - Admin: login from $QA_ADMIN, password from $QA_ADMIN_PASS
 
